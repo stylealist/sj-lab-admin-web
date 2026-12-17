@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+sj-lab 저장소를 넘나드는 작업의 총괄 기준 저장소는 `C:\developer\workspace\sj-lab` 입니다.
+전체 구조·API 계약은 그 저장소의 `docs/system-architecture.md`, 로컬 포트·기동 순서는
+`docs/dev-environment.md` 를 따릅니다.
+
+## 이 사이트의 역할
+
+SJ-LAB 플랫폼 **관리자 페이지**입니다. React 18 + Webpack 5 + Babel 구성으로
+`sj-lab-estate-web` · `sj-lab-openapi-web` 과 같은 스펙을 따릅니다.
+운영은 `sj-lab.co.kr/admin/`, 로컬은 `http://localhost:4300` 입니다.
+
+데이터는 `sj-lab-admin`(Spring Boot) 의 `/admin/**` 를 호출해 받습니다.
+
+## 명령어
+
+```powershell
+npm start        # webpack-dev-server (포트 4300, /admin -> localhost:8100 프록시)
+npm run build    # production 번들 생성 (build/)
+```
+
+백엔드(`sj-lab-admin`)를 게이트웨이 없이 직접 가리킬 때는 `ADMIN_PROXY_TARGET=http://localhost:8130 npm start` 를 씁니다.
+
+## 반드시 지킬 것
+
+- **구성은 `sj-lab-estate-web` 과 같게 유지합니다.** 라우터 없음, CSS 파일 없음, 스타일은 파일 하단의 인라인 `xxxStyle` 객체 + `src/theme.js` 토큰.
+- **색은 `src/theme.js` 에서만 가져옵니다.** 시설물 · API 센터 · SJ 임장 노트의 공통 딥 네이비(`#0b1424 → #142440 → #1b3159`)를 바탕으로 하고, 허브 '관리' 그룹의 딥 인디고(`#4f46e5` · `#a5b4fc`)를 시그니처 포인트로 씁니다.
+- **인라인 스타일에서 `border` 와 `borderColor` 를 섞지 말 것.** 덮어쓸 때는 항상 `border` 한 줄로 씁니다.
+- **차트는 외부 라이브러리를 쓰지 않습니다.** `OpenApiPanel.js` 의 일별 호출량 차트는 `ResizeObserver` 기반 인라인 SVG(1=1px)입니다.
+- **배포 확인 표식 `<meta name="sj-lab-site" content="admin" />` 를 지우지 말 것** (`public/index.html`). Jenkins 잡과 `scripts/check-prod-sites.ps1` 이 이 줄로 배포 성공을 판별합니다.
+- **로그인 게이트는 `public/index.html` 인라인 스크립트**입니다. 허브·지도·API 센터·임장 노트와 같은 코드이므로 한쪽을 고치면 나머지도 함께 고칩니다.
+- **모바일 + 데스크톱 대응(경계 760px, `src/useIsPhone.js`)**: 360 · 390 · 430 · 768 · 1500 폭에서 가로 넘침(`scrollWidth > clientWidth`) 0건, 콘솔 오류 0건을 확인합니다.
+
+## README 유지 규칙
+
+기능·화면·환경 설정이 바뀌면 같은 작업에서 `README.md` 도 함께 갱신합니다.

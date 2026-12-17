@@ -1,0 +1,163 @@
+import React from "react";
+import { badgeStyle, card, colors, hint, sectionTitle } from "../theme";
+import useIsPhone from "../useIsPhone";
+
+const FEATURES = [
+  {
+    title: "서비스 상태판",
+    desc: "Eureka 레지스트리에 등록된 백엔드 서버와 인스턴스 목록을 확인하고, 각 서비스의 응답 시간(ms)을 측정합니다.",
+  },
+  {
+    title: "회원 현황",
+    desc: "임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록, 임장 계획, 카카오 알림 연결 상태를 모아 봅니다.",
+  },
+  {
+    title: "OpenAPI 사용량",
+    desc: "발급된 공개 API 키 현황과 최근 7 · 14 · 30일 호출량 추세, API별 오류율과 평균 응답 시간을 확인합니다.",
+  },
+  {
+    title: "배치 적재 현황",
+    desc: "부동산 실거래 2,100만 건과 주변시설 11종, 현장조사 통합 뷰의 표별 적재 건수와 최근 수집 시각을 한눈에 봅니다.",
+  },
+];
+
+const PRINCIPLES = [
+  "읽기 전용 커넥션(readOnly)으로만 DB 를 열어, 관리자 화면에서 실수로 운영 데이터가 변경되는 일을 원천 차단합니다.",
+  "환경변수 ADMIN_USERNAMES 에 등록된 운영자 계정만 접근할 수 있고, 목록이 비어 있으면 기본 차단(403)합니다.",
+  "카카오톡 갱신 토큰과 API 키 해시 같은 민감 컬럼은 SQL 단계에서 아예 조회하지 않습니다.",
+  "아직 생성되지 않았거나 권한이 없는 표는 오류(502) 대신 미연동 상태로 표시해 다른 항목 조회를 방해하지 않습니다.",
+];
+
+const STACK = [
+  ["화면", "React 18 · Webpack 5 · Babel · 인라인 스타일 · 인라인 SVG 차트"],
+  ["서버", "Java 17 · Spring Boot 3.3.2 · Spring Cloud Eureka · MyBatis 3.0.3"],
+  ["인증 · 권한", "sj-lab-authserver SSO (JWT) + 서버 환경변수 ADMIN_USERNAMES 검증"],
+  ["배포", "Helm(sj-lab-k8s-manifests) · Jenkins CI · ArgoCD · Nginx 정적 서빙(/admin/)"],
+];
+
+function AboutPage() {
+  const isPhone = useIsPhone();
+
+  return (
+    <div style={wrapStyle}>
+      <section style={heroStyle}>
+        <span style={badgeStyle("brand")}>SJ-LAB Operations</span>
+        <h2 style={heroTitleStyle}>흩어진 운영 지표를 한곳에 모은 관리자 페이지</h2>
+        <p style={heroLeadStyle}>
+          서비스가 정상인지, 회원이 얼마나 활동하는지, 공개 API 가 얼마나 쓰이는지, 배치 수집이 잘 돌고 있는지를
+          매번 DB 와 여러 도구를 따로 열어 확인하던 불편을 없애기 위해 만들었습니다.
+        </p>
+      </section>
+
+      <section style={sectionCardStyle}>
+        <h3 style={sectionTitle}>제공 기능</h3>
+        <div style={featureGridStyle(isPhone)}>
+          {FEATURES.map((f) => (
+            <div key={f.title} style={featureItemStyle}>
+              <div style={featureTitleStyle}>{f.title}</div>
+              <p style={hint}>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section style={sectionCardStyle}>
+        <h3 style={sectionTitle}>안전 설계 원칙</h3>
+        <ul style={listStyle}>
+          {PRINCIPLES.map((line) => (
+            <li key={line} style={listItemStyle}>
+              {line}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section style={sectionCardStyle}>
+        <h3 style={sectionTitle}>기술 구성</h3>
+        <div style={stackListStyle}>
+          {STACK.map(([k, v]) => (
+            <div key={k} style={stackRowStyle(isPhone)}>
+              <span style={stackKeyStyle}>{k}</span>
+              <span style={stackValStyle}>{v}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default AboutPage;
+
+const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
+
+const heroStyle = {
+  background: "linear-gradient(135deg, #1b3159 0%, #243b6b 55%, #312e81 100%)",
+  border: `1px solid ${colors.brandLine}`,
+  borderRadius: "16px",
+  padding: "1.6rem 1.5rem",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: "0.7rem",
+};
+
+const heroTitleStyle = { fontSize: "1.35rem", fontWeight: 700, color: colors.text, lineHeight: 1.35 };
+const heroLeadStyle = { fontSize: "0.92rem", lineHeight: 1.65, color: colors.textSoft, maxWidth: "46rem" };
+
+const sectionCardStyle = {
+  ...card,
+  padding: "1.25rem",
+  display: "flex",
+  flexDirection: "column",
+  gap: "0.9rem",
+};
+
+const featureGridStyle = (isPhone) => ({
+  display: "grid",
+  gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
+  gap: "0.85rem",
+});
+
+const featureItemStyle = {
+  padding: "0.95rem 1rem",
+  borderRadius: "12px",
+  background: colors.raised,
+  border: `1px solid ${colors.line}`,
+  display: "flex",
+  flexDirection: "column",
+  gap: "0.35rem",
+};
+
+const featureTitleStyle = { fontSize: "0.95rem", fontWeight: 600, color: colors.text };
+
+const listStyle = {
+  listStyle: "disc",
+  paddingLeft: "1.25rem",
+  display: "flex",
+  flexDirection: "column",
+  gap: "0.5rem",
+};
+
+const listItemStyle = { fontSize: "0.88rem", lineHeight: 1.6, color: colors.textSoft };
+
+const stackListStyle = { display: "flex", flexDirection: "column", gap: "0.5rem" };
+
+const stackRowStyle = (isPhone) => ({
+  display: "flex",
+  flexDirection: isPhone ? "column" : "row",
+  gap: isPhone ? "0.2rem" : "1rem",
+  padding: "0.65rem 0.85rem",
+  borderRadius: "10px",
+  background: colors.raised,
+  border: `1px solid ${colors.line}`,
+});
+
+const stackKeyStyle = {
+  minWidth: "96px",
+  fontSize: "0.82rem",
+  fontWeight: 600,
+  color: colors.brandLight,
+};
+
+const stackValStyle = { fontSize: "0.86rem", color: colors.textSoft, overflowWrap: "anywhere" };
