@@ -2,11 +2,11 @@ import React from "react";
 import { badgeStyle, card, colors, ghostButton, primaryButton } from "../theme";
 
 /**
- * 관리자 권한이 없거나(403) 서버 관리자 목록이 비어 있을 때 보여 주는 안내 화면.
+ * 관리자 권한이 없을 때(403) 보여 주는 안내 화면.
+ * 관리자는 QFieldCloud 조직(Organizations)에서 admin 역할인 계정이다(조직 소유자 포함).
+ * 역할은 로그인할 때 확인하므로, 역할을 받은 뒤에는 다시 로그인해야 반영된다.
  */
-function AccessDenied({ username, adminListConfigured, errorMessage, hubUrl, onLogout, onRetry }) {
-  const isUnconfigured = adminListConfigured === false;
-
+function AccessDenied({ username, errorMessage, hubUrl, onLogout, onRetry }) {
   return (
     <section style={wrapStyle}>
       <div style={boxStyle}>
@@ -22,19 +22,13 @@ function AccessDenied({ username, adminListConfigured, errorMessage, hubUrl, onL
           </svg>
         </div>
 
-        <span style={badgeStyle(isUnconfigured ? "warn" : "danger")}>
-          {isUnconfigured ? "HTTP 403 · 관리자 미설정" : "HTTP 403 · 접근 제한"}
-        </span>
+        <span style={badgeStyle("danger")}>HTTP 403 · 접근 제한</span>
 
-        <h2 style={titleStyle}>
-          {isUnconfigured ? "관리자 계정이 아직 설정되지 않았습니다" : "관리자 권한이 필요한 페이지입니다"}
-        </h2>
+        <h2 style={titleStyle}>관리자 권한이 필요한 페이지입니다</h2>
 
         <p style={descStyle}>
           {errorMessage ||
-            (isUnconfigured
-              ? "관리자 서버의 환경변수 ADMIN_USERNAMES 가 비어 있어 모든 접근을 차단하고 있습니다. 운영자 계정을 설정한 뒤 다시 시도해 주세요."
-              : "현재 로그인한 계정은 관리자 허용 목록(ADMIN_USERNAMES)에 포함되어 있지 않습니다.")}
+            "QFieldCloud 조직(Organizations)에서 admin 역할인 계정만 들어올 수 있습니다. 역할을 받은 뒤라면 '다른 계정으로 로그인'을 눌러 다시 로그인해 주세요."}
         </p>
 
         {username && (
@@ -96,6 +90,7 @@ const titleStyle = {
   fontWeight: 700,
   color: colors.text,
   lineHeight: 1.4,
+  wordBreak: "keep-all",
 };
 
 const descStyle = {
@@ -103,6 +98,7 @@ const descStyle = {
   lineHeight: 1.65,
   color: colors.textSoft,
   maxWidth: "28rem",
+  wordBreak: "keep-all",
 };
 
 const accountBoxStyle = {

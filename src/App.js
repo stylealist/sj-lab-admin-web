@@ -49,7 +49,6 @@ function App() {
     phase: "loading",
     username: storedUsername || "",
     isAdmin: false,
-    adminListConfigured: true,
     message: "",
   });
 
@@ -75,7 +74,6 @@ function App() {
           phase: "granted",
           username: me.username || storedUsername || "",
           isAdmin: true,
-          adminListConfigured: Boolean(me.admin_list_configured),
           message: "",
         });
       } else {
@@ -83,7 +81,6 @@ function App() {
           phase: "denied",
           username: (me && me.username) || storedUsername || "",
           isAdmin: false,
-          adminListConfigured: Boolean(me && me.admin_list_configured),
           message: "",
         });
       }
@@ -97,7 +94,6 @@ function App() {
           phase: "denied",
           username: storedUsername || "",
           isAdmin: false,
-          adminListConfigured: err.code !== "ADMIN_NOT_CONFIGURED",
           message: err.message || "",
         });
         return;
@@ -106,7 +102,6 @@ function App() {
         phase: "error",
         username: storedUsername || "",
         isAdmin: false,
-        adminListConfigured: true,
         message: (err && err.message) || "관리자 서버에 연결하지 못했습니다.",
       });
     }
@@ -233,7 +228,6 @@ function App() {
         ) : authState.phase === "denied" ? (
           <AccessDenied
             username={authState.username}
-            adminListConfigured={authState.adminListConfigured}
             errorMessage={authState.message}
             hubUrl={hubUrl}
             onLogout={handleLogout}

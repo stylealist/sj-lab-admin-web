@@ -23,7 +23,7 @@ const FEATURES = [
 
 const PRINCIPLES = [
   "읽기 전용 커넥션(readOnly)으로만 DB 를 열어, 관리자 화면에서 실수로 운영 데이터가 변경되는 일을 원천 차단합니다.",
-  "환경변수 ADMIN_USERNAMES 에 등록된 운영자 계정만 접근할 수 있고, 목록이 비어 있으면 기본 차단(403)합니다.",
+  "QFieldCloud 조직(Organizations)에서 admin 역할인 계정만 접근할 수 있습니다. 로그인할 때 QFieldCloud 에 직접 확인하고, 그 밖의 계정은 기본 차단(403)합니다.",
   "카카오톡 갱신 토큰과 API 키 해시 같은 민감 컬럼은 SQL 단계에서 아예 조회하지 않습니다.",
   "아직 생성되지 않았거나 권한이 없는 표는 오류(502) 대신 미연동 상태로 표시해 다른 항목 조회를 방해하지 않습니다.",
 ];
@@ -31,7 +31,7 @@ const PRINCIPLES = [
 const STACK = [
   ["화면", "React 18 · Webpack 5 · Babel · 인라인 스타일 · 인라인 SVG 차트"],
   ["서버", "Java 17 · Spring Boot 3.3.2 · Spring Cloud Eureka · MyBatis 3.0.3"],
-  ["인증 · 권한", "sj-lab-authserver SSO (JWT) + 서버 환경변수 ADMIN_USERNAMES 검증"],
+  ["인증 · 권한", "sj-lab-authserver SSO (JWT) + QFieldCloud 조직 admin 역할 확인"],
   ["배포", "Helm(sj-lab-k8s-manifests) · Jenkins CI · ArgoCD · Nginx 정적 서빙(/admin/)"],
 ];
 
