@@ -5,7 +5,7 @@ import useIsPhone from "../useIsPhone";
  * 헤더 — 시설물 관리 · SJ 임장 노트와 같은 딥 네이비 그라데이션 + 접기 버튼 구조.
  * 로고 배지는 관리 그룹의 딥 인디고(#4f46e5 → #312e81)를 사용한다.
  */
-function Header({ pages, activePage, onSelectPage, username, isAdmin, onLogout, hubUrl }) {
+function Header({ pages, activePage, onSelectPage, username, isAdmin, isTour, onLogout, hubUrl }) {
   const isPhone = useIsPhone();
   const [collapsed, setCollapsed] = useState(false);
   const [willCollapse, setWillCollapse] = useState(false);
@@ -178,6 +178,7 @@ function Header({ pages, activePage, onSelectPage, username, isAdmin, onLogout, 
                     </svg>
                     <strong style={userNameStrongStyle}>{username}</strong>님
                     {isAdmin && <span style={adminPillStyle}>관리자</span>}
+                    {isTour && <span style={tourPillStyle}>둘러보기</span>}
                   </span>
                 )}
                 <button
@@ -420,6 +421,13 @@ const adminPillStyle = {
   color: "#c7d2fe",
   fontSize: "0.68rem",
   fontWeight: 600,
+};
+
+const tourPillStyle = {
+  ...adminPillStyle,
+  background: "rgba(251, 191, 36, 0.18)",
+  border: "1px solid rgba(251, 191, 36, 0.4)",
+  color: "#fde68a",
 };
 
 const userIconStyle = { flexShrink: 0, color: "rgba(165, 180, 252, 0.92)" };

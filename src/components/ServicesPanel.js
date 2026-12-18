@@ -98,7 +98,7 @@ function ServicesPanel({ data, loading, error, onRefresh }) {
                   {instances.map((inst, idx) => (
                     <div key={inst.instance_id || idx} style={instRowStyle}>
                       <code style={codeStyle}>
-                        {inst.host}:{inst.port}
+                        {inst.port == null ? inst.host : `${inst.host}:${inst.port}`}
                       </code>
                     </div>
                   ))}

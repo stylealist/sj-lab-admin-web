@@ -9,6 +9,7 @@ import {
 } from "./api";
 import Header from "./components/Header";
 import AccessDenied from "./components/AccessDenied";
+import TourBanner from "./components/TourBanner";
 import OverviewPanel from "./components/OverviewPanel";
 import ServicesPanel from "./components/ServicesPanel";
 import MembersPanel from "./components/MembersPanel";
@@ -49,6 +50,7 @@ function App() {
     phase: "loading",
     username: storedUsername || "",
     isAdmin: false,
+    viewMode: "",
     message: "",
   });
 
@@ -74,6 +76,16 @@ function App() {
           phase: "granted",
           username: me.username || storedUsername || "",
           isAdmin: true,
+          viewMode: "admin",
+          message: "",
+        });
+      } else if (me && me.view_mode === "tour") {
+        // 관리자가 아니어도 로그인했으면 둘러볼 수 있다(포트폴리오). 서버가 개인정보를 가린 값을 준다.
+        setAuthState({
+          phase: "granted",
+          username: me.username || storedUsername || "",
+          isAdmin: false,
+          viewMode: "tour",
           message: "",
         });
       } else {
@@ -216,6 +228,7 @@ function App() {
         onSelectPage={setActivePage}
         username={authState.username}
         isAdmin={authState.isAdmin}
+        isTour={authState.phase === "granted" && authState.viewMode === "tour"}
         onLogout={handleLogout}
         hubUrl={hubUrl}
       />
@@ -246,44 +259,49 @@ function App() {
               </a>
             </div>
           </div>
-        ) : activePage === "overview" ? (
-          <OverviewPanel
-            data={overview.data}
-            loading={overview.loading}
-            error={overview.error}
-            onRefresh={loadOverview}
-            onNavigate={setActivePage}
-          />
-        ) : activePage === "services" ? (
-          <ServicesPanel
-            data={services.data}
-            loading={services.loading}
-            error={services.error}
-            onRefresh={loadServices}
-          />
-        ) : activePage === "members" ? (
-          <MembersPanel
-            data={members.data}
-            loading={members.loading}
-            error={members.error}
-            onRefresh={loadMembers}
-          />
-        ) : activePage === "openapi" ? (
-          <OpenApiPanel
-            data={openApi.data}
-            days={openApiDays}
-            onChangeDays={handleChangeOpenApiDays}
-            loading={openApi.loading}
-            error={openApi.error}
-            onRefresh={() => loadOpenApi(openApiDays)}
-          />
         ) : (
-          <BatchesPanel
-            data={batches.data}
-            loading={batches.loading}
-            error={batches.error}
-            onRefresh={loadBatches}
-          />
+          <>
+            {authState.viewMode === "tour" && <TourBanner />}
+            {activePage === "overview" ? (
+              <OverviewPanel
+                data={overview.data}
+                loading={overview.loading}
+                error={overview.error}
+                onRefresh={loadOverview}
+                onNavigate={setActivePage}
+              />
+            ) : activePage === "services" ? (
+              <ServicesPanel
+                data={services.data}
+                loading={services.loading}
+                error={services.error}
+                onRefresh={loadServices}
+              />
+            ) : activePage === "members" ? (
+              <MembersPanel
+                data={members.data}
+                loading={members.loading}
+                error={members.error}
+                onRefresh={loadMembers}
+              />
+            ) : activePage === "openapi" ? (
+              <OpenApiPanel
+                data={openApi.data}
+                days={openApiDays}
+                onChangeDays={handleChangeOpenApiDays}
+                loading={openApi.loading}
+                error={openApi.error}
+                onRefresh={() => loadOpenApi(openApiDays)}
+              />
+            ) : (
+              <BatchesPanel
+                data={batches.data}
+                loading={batches.loading}
+                error={batches.error}
+                onRefresh={loadBatches}
+              />
+            )}
+          </>
         )}
       </main>
     </div>

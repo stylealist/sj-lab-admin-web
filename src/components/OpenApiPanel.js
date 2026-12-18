@@ -110,7 +110,11 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
           <div style={panelCardStyle}>
             <div style={panelHeadStyle}>
               <span style={sectionTitle}>발급된 API 키 목록 ({formatNumber(keys.length)}개)</span>
-              <span style={hint}>보안을 위해 앞자리 접두사(key_prefix)만 표시합니다</span>
+              <span style={hint}>
+                {data && data.masked
+                  ? "둘러보기 모드라 키 주인 · 접두사 · 이름을 가렸습니다"
+                  : "보안을 위해 앞자리 접두사(key_prefix)만 표시합니다"}
+              </span>
             </div>
             {keys.length === 0 ? (
               <p style={emptyTextStyle}>발급된 API 키가 없습니다.</p>
