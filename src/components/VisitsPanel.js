@@ -7,10 +7,11 @@ const DAY_OPTIONS = [7, 14, 30];
 
 /**
  * 사이트 접속 현황(2026-12-18) — 다섯 사이트의 로그인 확인 코드가 사이트를 열 때 한 번 보내는 기록.
- * 계정 · IP 는 저장하지 않고 그날만 쓰는 익명 값으로 방문자를 가른다(서버 sj-lab-admin VisitRecorder).
- * 그래서 "방문자" 는 하루 단위이고, 기간 값은 일별 방문자의 합이다.
+ * 방문자 수는 그날만 쓰는 익명 값으로 센다(서버 sj-lab-admin VisitRecorder) — "방문자" 는 하루 단위이고
+ * 기간 값은 일별 방문자의 합이다. 아이디 · IP 칸이 있으면(identity_ready) "누가 들어왔나" 와
+ * "최근 접속" 목록이 함께 온다. 화면에서 지우는 기능은 없다(2026-12-18 사용자 요청). 일반계정은 서버가 가려 보낸다.
  */
-function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
+function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTour }) {
   const isPhone = useIsPhone();
   const ready = data && data.ready;
   const summary = (data && data.summary) || {};
@@ -25,8 +26,8 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
         <div>
           <h2 style={pageTitleStyle}>접속 현황</h2>
           <p style={hint}>
-            허브 · 지도 · 임장 노트 · API 센터 · 관리자 페이지를 연 횟수와 방문자 수입니다. 계정은 저장하지 않고
-            하루 단위 익명 값으로 셉니다.
+            허브 · 지도 · 임장 노트 · API 센터 · 관리자 페이지를 연 횟수와 방문자 수입니다. 로그인한 사람은
+            아이디와 IP를, 로그인 화면만 본 사람은 IP를 남깁니다.
             {data && data.checked_at ? ` · 조회 시각 ${data.checked_at}` : ""}
           </p>
         </div>
@@ -92,6 +93,18 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
             </div>
           </div>
 
+          {data.identity_ready ? (
+            <>
+              <PeopleCard rows={data.people || []} days={days} viewerIp={data.viewer_ip} isTour={isTour} isPhone={isPhone} />
+              <RecentCard rows={data.recent || []} isPhone={isPhone} />
+            </>
+          ) : (
+            <div style={warnBoxStyle}>
+              아이디 · IP 칸이 아직 없어 누가 들어왔는지는 보이지 않습니다. sj-lab/db/stats/stats_site_visit_identity.sql 을
+              실행하면 그때부터 함께 남습니다(재시작 필요 없음).
+            </div>
+          )}
+
           <div style={panelCardStyle}>
             <div style={panelHeadStyle}>
               <span style={sectionTitle}>표로 보기</span>
@@ -126,6 +139,160 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** 누가 들어왔나: 아이디 + IP 묶음별. 내 IP 와 같은 줄은 "내 IP" 로 표시하고 빼고 볼 수 있다. */
+function PeopleCard({ rows, days, viewerIp, isTour, isPhone }) {
+  const [externalOnly, setExternalOnly] = useState(false);
+  const shown = externalOnly ? rows.filter((row) => !row.mine) : rows;
+  const mineCount = rows.filter((row) => row.mine).length;
+  return (
+    <div style={panelCardStyle}>
+      <div style={panelHeadStyle}>
+        <span style={sectionTitle}>누가 들어왔나 (최근 {days}일)</span>
+        <span style={controlsStyle}>
+          <button type="button" style={externalOnly ? chip : chipOn} onClick={() => setExternalOnly(false)}>
+            전체 {formatNumber(rows.length)}
+          </button>
+          <button type="button" style={externalOnly ? chipOn : chip} onClick={() => setExternalOnly(true)}>
+            내 IP 빼고 {formatNumber(rows.length - mineCount)}
+          </button>
+        </span>
+      </div>
+      <p style={noteStyle}>
+        로그인한 사람은 아이디와 IP를 함께 묶어 셉니다. 체험용 계정 demo 를 여러 사람이 같이 쓰기 때문입니다.
+        {viewerIp ? ` 지금 보고 있는 곳의 IP는 ${viewerIp} 입니다.` : ""}
+        {isTour ? " 일반계정 화면이라 아이디는 가명으로, IP는 앞 두 자리만 보입니다." : ""}
+      </p>
+      {shown.length === 0 ? (
+        <div style={emptyTextStyle}>이 기간에 남은 기록이 없습니다.</div>
+      ) : isPhone ? (
+        // 폰에서는 표를 옆으로 밀면 IP 가 화면 밖에 숨는다 — 줄마다 세워 보여 준다.
+        <div style={phoneListStyle}>
+          {shown.map((row, idx) => (
+            <div key={`${row.username || ""}|${row.client_ip || ""}|${idx}`} style={phoneItemStyle}>
+              <div style={phoneLineStyle}>
+                <span style={phoneNameStyle}>{row.username ? row.username : <span style={mutedStyle}>로그인 전</span>}</span>
+                <span style={phoneNumStyle}>
+                  {formatNumber(row.views)}회 · {formatNumber(row.days)}일
+                </span>
+              </div>
+              <div style={phoneIpStyle}>
+                {row.client_ip || "-"}
+                {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
+              </div>
+              <div style={phoneSubStyle}>
+                {(row.site_labels || []).join(" · ")}
+                {row.used_mobile ? " · 폰" : ""} · 마지막 {row.last_at || "-"}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={tableWrapStyle}>
+          <table style={peopleTableStyle}>
+            <thead>
+              <tr>
+                <th style={thStyle}>아이디</th>
+                <th style={thStyle}>IP</th>
+                <th style={thRightStyle}>열람</th>
+                <th style={thRightStyle}>들어온 날</th>
+                <th style={thStyle}>연 곳</th>
+                <th style={thStyle}>마지막</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((row, idx) => (
+                <tr key={`${row.username || ""}|${row.client_ip || ""}|${idx}`} style={trStyle}>
+                  <td style={tdStyle}>
+                    {row.username ? row.username : <span style={mutedStyle}>로그인 전</span>}
+                  </td>
+                  <td style={tdMonoStyle}>
+                    {row.client_ip || "-"}
+                    {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
+                  </td>
+                  <td style={tdRightStyle}>{formatNumber(row.views)}</td>
+                  <td style={tdRightStyle}>{formatNumber(row.days)}일</td>
+                  <td style={tdWrapStyle}>
+                    {(row.site_labels || []).join(" · ")}
+                    {row.used_mobile ? " · 폰" : ""}
+                  </td>
+                  <td style={tdMonoStyle}>{row.last_at || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 최근 접속 건별 100건 — 길어서 접어 둔다. */
+function RecentCard({ rows, isPhone }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={panelCardStyle}>
+      <div style={panelHeadStyle}>
+        <span style={sectionTitle}>최근 접속 {formatNumber(rows.length)}건</span>
+        <button type="button" style={ghostButton} onClick={() => setOpen((v) => !v)}>
+          {open ? "접기" : "펼치기"}
+        </button>
+      </div>
+      {open &&
+        (rows.length === 0 ? (
+          <div style={emptyTextStyle}>아직 쌓인 기록이 없습니다.</div>
+        ) : isPhone ? (
+          <div style={phoneListStyle}>
+            {rows.map((row, idx) => (
+              <div key={`${row.visited_at}|${idx}`} style={phoneItemStyle}>
+                <div style={phoneLineStyle}>
+                  <span style={phoneNameStyle}>{row.username ? row.username : <span style={mutedStyle}>로그인 전</span>}</span>
+                  <span style={phoneNumStyle}>{row.label || row.site}</span>
+                </div>
+                <div style={phoneIpStyle}>
+                  {row.client_ip || "-"}
+                  {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
+                </div>
+                <div style={phoneSubStyle}>
+                  {row.visited_at} · {row.is_mobile ? "폰" : "데스크톱"}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={tableWrapStyle}>
+            <table style={peopleTableStyle}>
+              <thead>
+                <tr>
+                  <th style={thStyle}>시각</th>
+                  <th style={thStyle}>사이트</th>
+                  <th style={thStyle}>아이디</th>
+                  <th style={thStyle}>IP</th>
+                  <th style={thStyle}>기기</th>
+                  <th style={thStyle}>경로</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, idx) => (
+                  <tr key={`${row.visited_at}|${idx}`} style={trStyle}>
+                    <td style={tdMonoStyle}>{row.visited_at}</td>
+                    <td style={tdStyle}>{row.label || row.site}</td>
+                    <td style={tdStyle}>{row.username ? row.username : <span style={mutedStyle}>-</span>}</td>
+                    <td style={tdMonoStyle}>
+                      {row.client_ip || "-"}
+                      {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
+                    </td>
+                    <td style={tdStyle}>{row.is_mobile ? "폰" : "데스크톱"}</td>
+                    <td style={tdMonoStyle}>{row.path || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
     </div>
   );
 }
@@ -383,6 +550,27 @@ const trStyle = { borderBottom: `1px solid ${colors.line}` };
 const tdStyle = { padding: "0.55rem 0.7rem", color: colors.textSoft, whiteSpace: "nowrap" };
 const tdRightStyle = { ...tdStyle, textAlign: "right", fontVariantNumeric: "tabular-nums" };
 const tdMonoStyle = { ...tdStyle, fontSize: "0.78rem", color: colors.textFaint, fontFamily: '"SFMono-Regular", Consolas, monospace' };
+
+const phoneListStyle = { display: "flex", flexDirection: "column" };
+const phoneItemStyle = { padding: "0.65rem 0.1rem", borderBottom: `1px solid ${colors.line}`, display: "flex", flexDirection: "column", gap: "0.22rem", minWidth: 0 };
+const phoneLineStyle = { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.6rem" };
+const phoneNameStyle = { color: colors.text, fontWeight: 600, fontSize: "0.88rem", overflowWrap: "anywhere" };
+const phoneNumStyle = { color: colors.textSoft, fontSize: "0.8rem", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
+const phoneIpStyle = { color: colors.textSoft, fontSize: "0.8rem", fontFamily: '"SFMono-Regular", Consolas, monospace', overflowWrap: "anywhere" };
+const phoneSubStyle = { color: colors.textFaint, fontSize: "0.76rem", lineHeight: 1.5, wordBreak: "keep-all", overflowWrap: "anywhere" };
+const peopleTableStyle = { ...tableStyle, minWidth: "620px" };
+const tdWrapStyle = { ...tdStyle, whiteSpace: "normal", wordBreak: "keep-all", minWidth: "150px" };
+const mutedStyle = { color: colors.textFaint };
+const mineBadgeStyle = {
+  marginLeft: "0.4rem",
+  padding: "0.05rem 0.4rem",
+  borderRadius: "999px",
+  fontSize: "0.7rem",
+  fontFamily: "inherit",
+  color: colors.teal,
+  background: colors.tealSoft,
+  border: `1px solid ${colors.tealBar}`,
+};
 
 const emptyTextStyle = { color: colors.textFaint, fontSize: "0.86rem", padding: "0.5rem 0" };
 

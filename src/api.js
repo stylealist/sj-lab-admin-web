@@ -29,7 +29,12 @@ function buildQuery(params) {
 }
 
 async function get(path, params) {
+  return request("GET", path, params);
+}
+
+async function request(method, path, params) {
   const response = await fetch(getApiBaseUrl() + PREFIX + path + buildQuery(params), {
+    method,
     headers: authHeaders(),
   });
   const text = await response.text();

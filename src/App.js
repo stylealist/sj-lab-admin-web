@@ -327,6 +327,7 @@ function App() {
                 loading={visits.loading}
                 error={visits.error}
                 onRefresh={() => loadVisits(visitDays)}
+                isTour={authState.viewMode === "tour"}
               />
             ) : (
               <BatchesPanel

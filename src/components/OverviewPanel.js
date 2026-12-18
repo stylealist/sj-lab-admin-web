@@ -144,7 +144,7 @@ function OverviewPanel({ data, loading, error, onRefresh, onNavigate }) {
         <div style={noticeTitleStyle}>운영 안전 원칙 (읽기 전용)</div>
         <p style={hint}>
           관리자 서버(sj-lab-admin)는 조회 DB 연결을 읽기 전용(readOnly)으로 열고, 카카오 토큰이나 API 키 해시 같은 민감 컬럼은 조회하지 않습니다.
-          유일하게 쓰는 곳은 접속 기록 표(stats.site_visit) 하나이며, 계정과 IP 는 저장하지 않습니다.
+          유일하게 쓰는 곳은 접속 기록 표(stats.site_visit) 하나이며, 아이디와 IP 는 관리자만 봅니다.
           아직 생성되지 않았거나 현재 계정에 권한이 없는 표는 오류 대신 미연동 상태로 표시됩니다.
         </p>
       </div>

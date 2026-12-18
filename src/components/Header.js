@@ -178,7 +178,7 @@ function Header({ pages, activePage, onSelectPage, username, isAdmin, isTour, on
                     </svg>
                     <strong style={userNameStrongStyle}>{username}</strong>님
                     {isAdmin && <span style={adminPillStyle}>관리자</span>}
-                    {isTour && <span style={tourPillStyle}>둘러보기</span>}
+                    {isTour && <span style={tourPillStyle}>일반계정</span>}
                   </span>
                 )}
                 <button
@@ -423,11 +423,13 @@ const adminPillStyle = {
   fontWeight: 600,
 };
 
+// 관리자가 아닌 로그인 계정 — 다른 네 사이트와 같은 "일반계정" 모양(2026-12-18 사용자 요청, 전에는 노란 "둘러보기").
 const tourPillStyle = {
   ...adminPillStyle,
-  background: "rgba(251, 191, 36, 0.18)",
-  border: "1px solid rgba(251, 191, 36, 0.4)",
-  color: "#fde68a",
+  // 회청색이 헤더 바탕에 묻혀 안 보였다(2026-12-18 사용자 지적) — 밝은 청록으로 바꿨다. 다섯 사이트 같은 값.
+  background: "rgba(45, 212, 191, 0.24)",
+  border: "1px solid rgba(94, 234, 212, 0.6)",
+  color: "#ccfbf1",
 };
 
 const userIconStyle = { flexShrink: 0, color: "rgba(165, 180, 252, 0.92)" };
