@@ -6,6 +6,7 @@ import {
   fetchOpenApi,
   fetchOverview,
   fetchServices,
+  fetchVisits,
 } from "./api";
 import Header from "./components/Header";
 import AccessDenied from "./components/AccessDenied";
@@ -15,6 +16,7 @@ import ServicesPanel from "./components/ServicesPanel";
 import MembersPanel from "./components/MembersPanel";
 import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
+import VisitsPanel from "./components/VisitsPanel";
 import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import { colors } from "./theme";
@@ -25,6 +27,7 @@ const PAGES = [
   { id: "services", label: "서비스 상태", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
   { id: "openapi", label: "API 사용량", kind: "feature" },
+  { id: "visits", label: "접속 현황", kind: "feature" },
   { id: "batches", label: "배치 상태", kind: "feature" },
   { id: "about", label: "소개", kind: "info" },
   { id: "contact", label: "저장소 · 문의", kind: "info" },
@@ -60,6 +63,8 @@ function App() {
   const [openApiDays, setOpenApiDays] = useState(14);
   const [openApi, setOpenApi] = useState({ data: null, loading: false, error: "" });
   const [batches, setBatches] = useState({ data: null, loading: false, error: "" });
+  const [visitDays, setVisitDays] = useState(14);
+  const [visits, setVisits] = useState({ data: null, loading: false, error: "" });
 
   const handleLogout = useCallback(() => {
     if (window.SjLabAuth) {
@@ -173,6 +178,16 @@ function App() {
     }
   }, []);
 
+  const loadVisits = useCallback(async (days) => {
+    setVisits((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchVisits(days);
+      setVisits({ data, loading: false, error: "" });
+    } catch (err) {
+      setVisits((prev) => ({ ...prev, loading: false, error: err.message || "조회에 실패했습니다." }));
+    }
+  }, []);
+
   // 권한 확인 후 현재 활성 탭 데이터를 필요 시 불러온다.
   useEffect(() => {
     if (authState.phase !== "granted") return;
@@ -186,6 +201,8 @@ function App() {
       loadOpenApi(openApiDays);
     } else if (activePage === "batches" && !batches.data && !batches.loading) {
       loadBatches(false);
+    } else if (activePage === "visits" && !visits.data && !visits.loading) {
+      loadVisits(visitDays);
     }
   }, [
     authState.phase,
@@ -201,6 +218,10 @@ function App() {
     openApiDays,
     batches.data,
     batches.loading,
+    visits.data,
+    visits.loading,
+    visitDays,
+    loadVisits,
     loadOverview,
     loadServices,
     loadMembers,
@@ -211,6 +232,11 @@ function App() {
   const handleChangeOpenApiDays = (nextDays) => {
     setOpenApiDays(nextDays);
     loadOpenApi(nextDays);
+  };
+
+  const handleChangeVisitDays = (nextDays) => {
+    setVisitDays(nextDays);
+    loadVisits(nextDays);
   };
 
   const visiblePages =
@@ -292,6 +318,15 @@ function App() {
                 loading={openApi.loading}
                 error={openApi.error}
                 onRefresh={() => loadOpenApi(openApiDays)}
+              />
+            ) : activePage === "visits" ? (
+              <VisitsPanel
+                data={visits.data}
+                days={visitDays}
+                onChangeDays={handleChangeVisitDays}
+                loading={visits.loading}
+                error={visits.error}
+                onRefresh={() => loadVisits(visitDays)}
               />
             ) : (
               <BatchesPanel

@@ -77,6 +77,10 @@ export function fetchOpenApi(days) {
   return get("/openapi", days ? { days } : undefined);
 }
 
+export function fetchVisits(days) {
+  return get("/visits", days ? { days } : undefined);
+}
+
 export function fetchBatches(refresh) {
   return get("/batches", refresh ? { refresh: "true" } : undefined);
 }

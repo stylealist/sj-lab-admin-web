@@ -12,6 +12,7 @@ function OverviewPanel({ data, loading, error, onRefresh, onNavigate }) {
   const members = (data && data.members) || {};
   const openapi = (data && data.openapi) || {};
   const batches = (data && data.batches) || {};
+  const visits = (data && data.visits) || {};
 
   const downRequired = Number(services.down || 0);
   const serviceTone = !data ? "neutral" : downRequired > 0 ? "danger" : "ok";
@@ -74,6 +75,20 @@ function OverviewPanel({ data, loading, error, onRefresh, onNavigate }) {
         { k: "권한/미생성", v: data && data.batches_ready ? `${formatNumber(batches.unavailable_tables)}개` : "-" },
       ],
     },
+    {
+      id: "visits",
+      title: "접속 현황",
+      badge: data ? (data.visits_ready ? "최근 7일" : "기록 표 없음") : "확인 중",
+      tone: data ? (data.visits_ready ? "ok" : "warn") : "neutral",
+      accent: colors.warn,
+      primaryValue: data && data.visits_ready ? formatNumber(visits.today_views) : "-",
+      primaryUnit: "오늘 페이지 열람",
+      metrics: [
+        { k: "오늘 방문자", v: data && data.visits_ready ? `${formatNumber(visits.today_visitors)}명` : "-" },
+        { k: "7일 열람", v: data && data.visits_ready ? `${formatNumber(visits.period_views)}회` : "-" },
+        { k: "폰 비율", v: data && data.visits_ready ? `${visits.mobile_rate || 0}%` : "-" },
+      ],
+    },
   ];
 
   return (
@@ -128,7 +143,8 @@ function OverviewPanel({ data, loading, error, onRefresh, onNavigate }) {
       <div style={noticeCardStyle}>
         <div style={noticeTitleStyle}>운영 안전 원칙 (읽기 전용)</div>
         <p style={hint}>
-          관리자 서버(sj-lab-admin)는 모든 DB 연결을 읽기 전용(readOnly)으로 열고, 카카오 토큰이나 API 키 해시 같은 민감 컬럼은 조회하지 않습니다.
+          관리자 서버(sj-lab-admin)는 조회 DB 연결을 읽기 전용(readOnly)으로 열고, 카카오 토큰이나 API 키 해시 같은 민감 컬럼은 조회하지 않습니다.
+          유일하게 쓰는 곳은 접속 기록 표(stats.site_visit) 하나이며, 계정과 IP 는 저장하지 않습니다.
           아직 생성되지 않았거나 현재 계정에 권한이 없는 표는 오류 대신 미연동 상태로 표시됩니다.
         </p>
       </div>
