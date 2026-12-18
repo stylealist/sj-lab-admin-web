@@ -82,11 +82,10 @@ function OverviewPanel({ data, loading, error, onRefresh, onNavigate }) {
       tone: data ? (data.visits_ready ? "ok" : "warn") : "neutral",
       accent: colors.warn,
       primaryValue: data && data.visits_ready ? formatNumber(visits.today_views) : "-",
-      primaryUnit: "오늘 페이지 열람",
+      primaryUnit: "오늘 접속",
       metrics: [
         { k: "오늘 방문자", v: data && data.visits_ready ? `${formatNumber(visits.today_visitors)}명` : "-" },
-        { k: "7일 열람", v: data && data.visits_ready ? `${formatNumber(visits.period_views)}회` : "-" },
-        { k: "폰 비율", v: data && data.visits_ready ? `${visits.mobile_rate || 0}%` : "-" },
+        { k: "7일 접속", v: data && data.visits_ready ? `${formatNumber(visits.period_views)}회` : "-" },
       ],
     },
   ];

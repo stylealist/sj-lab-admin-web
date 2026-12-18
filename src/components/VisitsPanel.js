@@ -6,7 +6,10 @@ import useIsPhone from "../useIsPhone";
 const DAY_OPTIONS = [7, 14, 30];
 
 /**
- * 사이트 접속 현황(2026-12-18) — 다섯 사이트의 로그인 확인 코드가 사이트를 열 때 한 번 보내는 기록.
+ * 사이트 접속 현황(2026-12-18). 폰 · 데스크톱 구분은 보여 주지 않는다(같은 날 사용자 요청: 중요하지 않음 — 서버는 계속 남긴다).
+ * 열람이라는 말 대신 "접속" 으로 적는다. 로그인 화면 본 수도 보여 주지 않는다(같은 날 사용자 요청 — 서버는 계속 센다).
+ * 표 · 폰 목록은 420px 에서 세로로 스크롤한다.
+ * — 다섯 사이트의 로그인 확인 코드가 사이트를 열 때 한 번 보내는 기록.
  * 방문자 수는 그날만 쓰는 익명 값으로 센다(서버 sj-lab-admin VisitRecorder) — "방문자" 는 하루 단위이고
  * 기간 값은 일별 방문자의 합이다. 아이디 · IP 칸이 있으면(identity_ready) "누가 들어왔나" 와
  * "최근 접속" 목록이 함께 온다. 화면에서 지우는 기능은 없다(2026-12-18 사용자 요청). 일반계정은 서버가 가려 보낸다.
@@ -18,7 +21,6 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTo
   const daily = (data && data.daily) || [];
   const bySite = (data && data.by_site) || [];
   const signedSites = bySite.filter((row) => row.site !== "login");
-  const loginRow = bySite.find((row) => row.site === "login");
 
   return (
     <div style={wrapStyle}>
@@ -50,47 +52,27 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTo
       {ready && (
         <>
           <div style={kpiGridStyle(isPhone)}>
-            <KpiCard title="오늘 페이지 열람" value={formatNumber(summary.today_views)} sub={`오늘 방문자 ${formatNumber(summary.today_visitors)}명`} accent={colors.accent} />
-            <KpiCard title={`최근 ${days}일 열람`} value={formatNumber(summary.period_views)} sub={`일별 방문자 합 ${formatNumber(summary.period_visitor_days)}명`} accent={colors.teal} />
-            <KpiCard title="폰에서 연 비율" value={`${summary.mobile_rate || 0}%`} sub={`폰 ${formatNumber(summary.period_mobile_views)} · 데스크톱 ${formatNumber(summary.period_desktop_views)}`} accent={colors.brandLight} />
-            <KpiCard title="로그인 화면 본 수" value={formatNumber(summary.period_login_views)} sub={`오늘 ${formatNumber(summary.today_login_views)}회 · 최근 ${days}일`} accent={colors.warn} />
+            <KpiCard title="오늘 접속" value={formatNumber(summary.today_views)} sub={`오늘 방문자 ${formatNumber(summary.today_visitors)}명`} accent={colors.accent} />
+            <KpiCard title={`최근 ${days}일 접속`} value={formatNumber(summary.period_views)} sub={`일별 방문자 합 ${formatNumber(summary.period_visitor_days)}명`} accent={colors.teal} />
           </div>
 
           <div style={panelCardStyle}>
             <div style={panelHeadStyle}>
               <span style={sectionTitle}>일별 추세 (최근 {days}일)</span>
               <span style={legendRowStyle}>
-                <LegendItem color={colors.accent} text="페이지 열람" />
+                <LegendItem color={colors.accent} text="접속" />
                 <LegendItem color={colors.teal} text="방문자" />
               </span>
             </div>
             <DailyVisitChart rows={daily} />
           </div>
 
-          <div style={twoColStyle(isPhone)}>
-            <div style={panelCardStyle}>
-              <div style={panelHeadStyle}>
-                <span style={sectionTitle}>사이트별 열람</span>
-                <span style={hint}>최근 {days}일</span>
-              </div>
-              <SiteBars rows={signedSites} />
+          <div style={panelCardStyle}>
+            <div style={panelHeadStyle}>
+              <span style={sectionTitle}>사이트별 접속</span>
+              <span style={hint}>최근 {days}일</span>
             </div>
-
-            <div style={panelCardStyle}>
-              <div style={panelHeadStyle}>
-                <span style={sectionTitle}>기기와 로그인</span>
-                <span style={hint}>최근 {days}일</span>
-              </div>
-              <DeviceBar mobile={Number(summary.period_mobile_views || 0)} desktop={Number(summary.period_desktop_views || 0)} />
-              <div style={funnelStyle}>
-                <FunnelRow title="로그인 화면을 본 수" value={summary.period_login_views} sub={`하루 단위 방문자 합 ${formatNumber(summary.period_login_visitor_days)}명`} />
-                <FunnelRow title="로그인한 뒤 사이트를 연 방문자" value={summary.period_visitor_days} sub="하루 단위 방문자 합" />
-              </div>
-              <p style={noteStyle}>
-                로그인 화면은 폼이 실제로 보일 때만 셉니다. 이미 로그인해 있어 바로 넘어간 경우는 세지 않습니다.
-                {loginRow ? ` 마지막으로 본 시각 ${loginRow.last_at || "-"}.` : ""}
-              </p>
-            </div>
+            <SiteBars rows={signedSites} />
           </div>
 
           {data.identity_ready ? (
@@ -117,10 +99,8 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTo
                 <thead>
                   <tr>
                     <th style={thStyle}>날짜</th>
-                    <th style={thRightStyle}>페이지 열람</th>
+                    <th style={thRightStyle}>접속</th>
                     <th style={thRightStyle}>방문자</th>
-                    <th style={thRightStyle}>폰 열람</th>
-                    <th style={thRightStyle}>로그인 화면</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -129,8 +109,6 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTo
                       <td style={tdMonoStyle}>{row.visit_date}</td>
                       <td style={tdRightStyle}>{formatNumber(row.views)}</td>
                       <td style={tdRightStyle}>{formatNumber(row.visitors)}</td>
-                      <td style={tdRightStyle}>{formatNumber(row.mobile_views)}</td>
-                      <td style={tdRightStyle}>{formatNumber(row.login_views)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -185,7 +163,7 @@ function PeopleCard({ rows, days, viewerIp, isTour, isPhone }) {
               </div>
               <div style={phoneSubStyle}>
                 {(row.site_labels || []).join(" · ")}
-                {row.used_mobile ? " · 폰" : ""} · 마지막 {row.last_at || "-"}
+                {" · "}마지막 {row.last_at || "-"}
               </div>
             </div>
           ))}
@@ -197,7 +175,7 @@ function PeopleCard({ rows, days, viewerIp, isTour, isPhone }) {
               <tr>
                 <th style={thStyle}>아이디</th>
                 <th style={thStyle}>IP</th>
-                <th style={thRightStyle}>열람</th>
+                <th style={thRightStyle}>접속</th>
                 <th style={thRightStyle}>들어온 날</th>
                 <th style={thStyle}>연 곳</th>
                 <th style={thStyle}>마지막</th>
@@ -217,7 +195,6 @@ function PeopleCard({ rows, days, viewerIp, isTour, isPhone }) {
                   <td style={tdRightStyle}>{formatNumber(row.days)}일</td>
                   <td style={tdWrapStyle}>
                     {(row.site_labels || []).join(" · ")}
-                    {row.used_mobile ? " · 폰" : ""}
                   </td>
                   <td style={tdMonoStyle}>{row.last_at || "-"}</td>
                 </tr>
@@ -257,7 +234,7 @@ function RecentCard({ rows, isPhone }) {
                   {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
                 </div>
                 <div style={phoneSubStyle}>
-                  {row.visited_at} · {row.is_mobile ? "폰" : "데스크톱"}
+                  {row.visited_at}
                 </div>
               </div>
             ))}
@@ -271,7 +248,6 @@ function RecentCard({ rows, isPhone }) {
                   <th style={thStyle}>사이트</th>
                   <th style={thStyle}>아이디</th>
                   <th style={thStyle}>IP</th>
-                  <th style={thStyle}>기기</th>
                   <th style={thStyle}>경로</th>
                 </tr>
               </thead>
@@ -285,7 +261,6 @@ function RecentCard({ rows, isPhone }) {
                       {row.client_ip || "-"}
                       {row.mine && <span style={mineBadgeStyle}>내 IP</span>}
                     </td>
-                    <td style={tdStyle}>{row.is_mobile ? "폰" : "데스크톱"}</td>
                     <td style={tdMonoStyle}>{row.path || "-"}</td>
                   </tr>
                 ))}
@@ -297,7 +272,7 @@ function RecentCard({ rows, isPhone }) {
   );
 }
 
-/** 일별 열람(막대) + 방문자(막대 안쪽의 좁은 막대). 두 값 모두 "건수" 라 축 하나를 함께 쓴다. */
+/** 일별 접속(막대) + 방문자(막대 안쪽의 좁은 막대). 두 값 모두 "건수" 라 축 하나를 함께 쓴다. */
 function DailyVisitChart({ rows }) {
   const wrapRef = useRef(null);
   const [width, setWidth] = useState(640);
@@ -337,7 +312,7 @@ function DailyVisitChart({ rows }) {
 
   return (
     <div ref={wrapRef} style={{ width: "100%", minWidth: 0 }}>
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="일별 페이지 열람과 방문자 차트">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="일별 접속과 방문자 차트">
         {yTicks.map((tick, idx) => {
           const y = baseY - (tick / maxViews) * plotH;
           return (
@@ -360,7 +335,7 @@ function DailyVisitChart({ rows }) {
           return (
             <g key={row.visit_date || idx}>
               <title>
-                {row.visit_date}: 열람 {formatNumber(views)}회 · 방문자 {formatNumber(visitors)}명 · 폰 {formatNumber(row.mobile_views)}회 · 로그인 화면 {formatNumber(row.login_views)}회
+                {row.visit_date}: 접속 {formatNumber(views)}회 · 방문자 {formatNumber(visitors)}명
               </title>
               {/* 마우스를 올릴 자리는 막대보다 넓게 */}
               <rect x={padLeft + idx * slotW} y={padTop} width={slotW} height={plotH} fill="transparent" />
@@ -404,7 +379,7 @@ function SiteBars({ rows }) {
         const views = Number(row.views || 0);
         const share = total > 0 ? Math.round((views * 1000) / total) / 10 : 0;
         return (
-          <div key={row.site} style={siteRowStyle} title={`${row.label}: 열람 ${formatNumber(views)}회 · 방문자 합 ${formatNumber(row.visitor_days)}명 · 폰 ${formatNumber(row.mobile_views)}회`}>
+          <div key={row.site} style={siteRowStyle} title={`${row.label}: 접속 ${formatNumber(views)}회 · 방문자 합 ${formatNumber(row.visitor_days)}명`}>
             <div style={siteHeadStyle}>
               <span style={siteNameStyle}>{row.label}</span>
               <span style={siteNumStyle}>
@@ -417,37 +392,6 @@ function SiteBars({ rows }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function DeviceBar({ mobile, desktop }) {
-  const total = mobile + desktop;
-  if (total === 0) {
-    return <p style={emptyTextStyle}>기기 기록이 없습니다.</p>;
-  }
-  const mobilePct = Math.round((mobile * 1000) / total) / 10;
-  const desktopPct = Math.round((1000 - mobilePct * 10)) / 10;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-      <div style={deviceTrackStyle} role="img" aria-label={`폰 ${mobilePct}% 데스크톱 ${desktopPct}%`}>
-        {mobile > 0 && <div style={{ ...deviceSegStyle, width: `${mobilePct}%`, background: colors.brandLight }} title={`폰 ${formatNumber(mobile)}회`} />}
-        {desktop > 0 && <div style={{ ...deviceSegStyle, width: `${desktopPct}%`, background: colors.accent }} title={`데스크톱 ${formatNumber(desktop)}회`} />}
-      </div>
-      <span style={legendRowStyle}>
-        <LegendItem color={colors.brandLight} text={`폰 ${mobilePct}% (${formatNumber(mobile)}회)`} />
-        <LegendItem color={colors.accent} text={`데스크톱 ${desktopPct}% (${formatNumber(desktop)}회)`} />
-      </span>
-    </div>
-  );
-}
-
-function FunnelRow({ title, value, sub }) {
-  return (
-    <div style={funnelRowStyle}>
-      <span style={label}>{title}</span>
-      <strong style={funnelNumStyle}>{formatNumber(value)}</strong>
-      <span style={subTextStyle}>{sub}</span>
     </div>
   );
 }
@@ -488,7 +432,7 @@ const controlsStyle = { display: "flex", alignItems: "center", flexWrap: "wrap",
 
 const kpiGridStyle = (isPhone) => ({
   display: "grid",
-  gridTemplateColumns: isPhone ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gap: "0.75rem",
 });
 
@@ -498,12 +442,6 @@ const subTextStyle = { fontSize: "0.76rem", color: colors.textFaint, wordBreak: 
 
 const panelCardStyle = { ...card, padding: "1.15rem", display: "flex", flexDirection: "column", gap: "0.85rem", minWidth: 0 };
 const panelHeadStyle = { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" };
-
-const twoColStyle = (isPhone) => ({
-  display: "grid",
-  gridTemplateColumns: isPhone ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
-  gap: "1.15rem",
-});
 
 const legendRowStyle = { display: "flex", flexWrap: "wrap", gap: "0.8rem" };
 const legendItemStyle = { display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.78rem", color: colors.textSoft };
@@ -517,25 +455,14 @@ const siteNumStyle = { color: colors.textSoft, fontVariantNumeric: "tabular-nums
 const trackStyle = { height: "8px", borderRadius: "999px", background: colors.raised, overflow: "hidden" };
 const fillStyle = { height: "100%", borderRadius: "999px", background: colors.accent };
 
-const deviceTrackStyle = { display: "flex", gap: "2px", height: "14px", borderRadius: "999px", overflow: "hidden", background: colors.raised };
-const deviceSegStyle = { height: "100%" };
 
-const funnelStyle = { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.6rem" };
-const funnelRowStyle = {
-  display: "flex",
-  flexDirection: "column",
-  gap: "0.2rem",
-  padding: "0.7rem 0.8rem",
-  borderRadius: "10px",
-  background: colors.raised,
-  border: `1px solid ${colors.line}`,
-  minWidth: 0,
-};
-const funnelNumStyle = { fontSize: "1.25rem", fontWeight: 700, color: colors.text, fontVariantNumeric: "tabular-nums" };
 const noteStyle = { fontSize: "0.78rem", color: colors.textFaint, lineHeight: 1.6, wordBreak: "keep-all", overflowWrap: "anywhere" };
 
-const tableWrapStyle = { width: "100%", overflowX: "auto" };
-const tableStyle = { width: "100%", borderCollapse: "collapse", minWidth: "460px", fontSize: "0.84rem" };
+// 표가 길어지면(최근 30일 · 100건) 이 높이에서 세로로 스크롤한다. 머리줄은 위에 붙여 둔다(2026-12-18 사용자 요청).
+const TABLE_MAX_HEIGHT = "420px";
+const tableWrapStyle = { width: "100%", overflow: "auto", maxHeight: TABLE_MAX_HEIGHT, overscrollBehavior: "contain" };
+// 날짜 · 접속 · 방문자 세 칸이라 폰 폭(360)에 그대로 들어간다. 460px 이던 때는 방문자 칸이 옆으로 밀려 숨었다.
+const tableStyle = { width: "100%", borderCollapse: "collapse", minWidth: "300px", fontSize: "0.84rem" };
 const thStyle = {
   textAlign: "left",
   padding: "0.62rem 0.7rem",
@@ -544,6 +471,10 @@ const thStyle = {
   fontSize: "0.76rem",
   fontWeight: 600,
   whiteSpace: "nowrap",
+  position: "sticky",
+  top: 0,
+  zIndex: 1,
+  background: colors.surfaceSolid,
 };
 const thRightStyle = { ...thStyle, textAlign: "right" };
 const trStyle = { borderBottom: `1px solid ${colors.line}` };
@@ -551,7 +482,7 @@ const tdStyle = { padding: "0.55rem 0.7rem", color: colors.textSoft, whiteSpace:
 const tdRightStyle = { ...tdStyle, textAlign: "right", fontVariantNumeric: "tabular-nums" };
 const tdMonoStyle = { ...tdStyle, fontSize: "0.78rem", color: colors.textFaint, fontFamily: '"SFMono-Regular", Consolas, monospace' };
 
-const phoneListStyle = { display: "flex", flexDirection: "column" };
+const phoneListStyle = { display: "flex", flexDirection: "column", maxHeight: TABLE_MAX_HEIGHT, overflowY: "auto", overscrollBehavior: "contain" };
 const phoneItemStyle = { padding: "0.65rem 0.1rem", borderBottom: `1px solid ${colors.line}`, display: "flex", flexDirection: "column", gap: "0.22rem", minWidth: 0 };
 const phoneLineStyle = { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.6rem" };
 const phoneNameStyle = { color: colors.text, fontWeight: 600, fontSize: "0.88rem", overflowWrap: "anywhere" };
