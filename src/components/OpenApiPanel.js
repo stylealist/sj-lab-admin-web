@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber, updateOpenApiPolicy } from "../api";
 import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, primaryButton, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
@@ -7,12 +7,15 @@ import { PageHeader } from "./ui";
 const DAY_OPTIONS = [7, 14, 30];
 
 /**
- * OpenAPI 사용량 — 키 현황 · 일별 호출량 SVG 차트(외부 라이브러리 없음) · API별 통계 · 키 목록.
+ * API 관리(2026-12-23 "API 사용량" 에서 이름 바꿈) — 키 현황 · 일별 호출량 SVG 차트(외부 라이브러리 없음) · API별 통계 ·
+ * 키 목록 · 계정별 하루 한도 · 호출 정지.
  */
 function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isTour }) {
   const isPhone = useIsPhone();
   // 계정 정지 · 하루 한도(2026-12-22). 정책 표가 있고 관리자일 때만 "관리" 버튼을 그린다.
   const [editing, setEditing] = useState(null);
+  // "관리" 를 누를 때마다 늘린다. 같은 계정을 다시 눌러도 관리 상자로 스크롤한다.
+  const [editTick, setEditTick] = useState(0);
   const canManage = Boolean(data && data.policy_ready && !data.masked && !isTour);
   const ready = data && data.ready;
   const summary = (data && data.summary) || {};
@@ -23,8 +26,8 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isT
   return (
     <div style={wrapStyle}>
       <PageHeader
-        title="OpenAPI 사용량"
-        description="공개 API 키 발급 현황과 일별 호출량·오류율·평균 응답 시간을 확인합니다(api 스키마 조회 전용)."
+        title="API 관리"
+        description="공개 API 키 발급 현황과 일별 호출량·오류율·평균 응답 시간을 보고, 키 목록의 “관리” 로 계정마다 하루 한도를 바꾸거나 호출을 멈춥니다."
         meta={data && data.checked_at ? `조회 시각 ${data.checked_at}` : null}
         actions={
           <div style={controlsStyle}>
@@ -165,7 +168,10 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isT
                                 <button
                                   type="button"
                                   style={manageButtonStyle(editing && editing.owner_username === k.owner_username)}
-                                  onClick={() => setEditing(k)}
+                                  onClick={() => {
+                                    setEditing(k);
+                                    setEditTick((t) => t + 1);
+                                  }}
                                 >
                                   관리
                                 </button>
@@ -191,6 +197,7 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isT
               <PolicyEditor
                 key={editing.owner_username}
                 row={editing}
+                scrollToken={editTick}
                 onClose={() => setEditing(null)}
                 onSaved={() => {
                   setEditing(null);
@@ -209,7 +216,15 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isT
  * 한 계정의 정지 · 하루 한도. 공개 API 서버가 호출마다 읽으므로 저장하면 바로 걸린다.
  * 정책은 키가 아니라 계정에 붙어서, 주인이 키를 버리고 새로 받아도 그대로 따라간다.
  */
-function PolicyEditor({ row, onClose, onSaved }) {
+function PolicyEditor({ row, scrollToken, onClose, onSaved }) {
+  // 관리 상자는 긴 키 목록 아래에 열려 화면 밖일 때가 많다 — 열 때마다 상자가 보이도록 내려 준다.
+  const boxRef = useRef(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [scrollToken]);
   const [quota, setQuota] = useState(row.policy_quota != null ? String(row.policy_quota) : "");
   const [suspended, setSuspended] = useState(Boolean(row.suspended));
   const [reason, setReason] = useState(row.suspend_reason || "");
@@ -237,7 +252,7 @@ function PolicyEditor({ row, onClose, onSaved }) {
   };
 
   return (
-    <div style={editorStyle}>
+    <div ref={boxRef} style={editorStyle}>
       <div style={editorHeadStyle}>
         <span style={sectionTitle}>{row.owner_username} 계정 관리</span>
         <button type="button" style={ghostButton} onClick={onClose} disabled={saving}>
@@ -491,7 +506,9 @@ const manageButtonStyle = (on) => ({
   border: `1px solid ${on ? colors.brandLight : colors.line}`,
   color: on ? "#ffffff" : colors.textSoft,
 });
+// scrollMarginTop: 스크롤해 올 때 위쪽 헤더(60px 안팎)에 가리지 않게 띄운다.
 const editorStyle = {
+  scrollMarginTop: "76px",
   padding: "1rem",
   borderRadius: "10px",
   background: colors.raised,

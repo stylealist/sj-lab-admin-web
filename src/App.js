@@ -30,7 +30,7 @@ const PAGES = [
   { id: "overview", label: "대시보드", kind: "feature" },
   { id: "services", label: "서비스 상태", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
-  { id: "openapi", label: "API 사용량", kind: "feature" },
+  { id: "openapi", label: "API 관리", kind: "feature" },
   { id: "visits", label: "접속 현황", kind: "feature" },
   { id: "batches", label: "배치 상태", kind: "feature" },
   { id: "data", label: "데이터 관리", kind: "feature" },
