@@ -1,7 +1,8 @@
 import React from "react";
 import { formatNumber } from "../api";
-import { badgeStyle, card, colors, ghostButton, hint, label, sectionTitle } from "../theme";
+import { badgeStyle, card, colors, ghostButton, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
+import { PageHeader } from "./ui";
 
 /**
  * 서비스 상태판 — Eureka 등록 인스턴스 및 경량 HTTP 응답 시간 표시.
@@ -20,18 +21,18 @@ function ServicesPanel({ data, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <div style={topRowStyle(isPhone)}>
-        <div>
-          <h2 style={pageTitleStyle}>서비스 상태판</h2>
-          <p style={hint}>
-            Eureka 서비스 레지스트리에 등록된 백엔드 서버와 인스턴스 응답 시간을 점검합니다(15초 캐시).
-            {data && data.checked_at ? ` · 점검 시각 ${data.checked_at}` : ""}
-          </p>
-        </div>
-        <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
-          {loading ? "점검 중..." : "↻ 지금 다시 점검"}
-        </button>
-      </div>
+      <PageHeader
+        title="서비스 상태판"
+        description="Eureka 서비스 레지스트리에 등록된 백엔드 서버와 인스턴스 응답 시간을 점검합니다(15초 캐시)."
+        meta={data && data.checked_at ? `점검 시각 ${data.checked_at}` : null}
+        actions={
+          <>
+            <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
+              {loading ? "점검 중..." : "↻ 지금 다시 점검"}
+            </button>
+          </>
+        }
+      />
 
       {error && <div style={errorBoxStyle}>{error}</div>}
 
@@ -119,21 +120,6 @@ function ServicesPanel({ data, loading, error, onRefresh }) {
 export default ServicesPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
-
-const topRowStyle = (isPhone) => ({
-  display: "flex",
-  flexDirection: isPhone ? "column" : "row",
-  justifyContent: "space-between",
-  alignItems: isPhone ? "flex-start" : "center",
-  gap: "0.75rem",
-});
-
-const pageTitleStyle = {
-  fontSize: "1.3rem",
-  fontWeight: 700,
-  color: colors.text,
-  marginBottom: "0.2rem",
-};
 
 const kpiGridStyle = (isPhone) => ({
   display: "grid",

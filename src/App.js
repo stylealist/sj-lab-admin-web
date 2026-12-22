@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchBatches,
+  fetchDataRows,
+  fetchDataTables,
   fetchMe,
   fetchMembers,
   fetchOpenApi,
@@ -8,7 +10,7 @@ import {
   fetchServices,
   fetchVisits,
 } from "./api";
-import Header from "./components/Header";
+import AdminShell from "./components/AdminShell";
 import AccessDenied from "./components/AccessDenied";
 import TourBanner from "./components/TourBanner";
 import OverviewPanel from "./components/OverviewPanel";
@@ -16,19 +18,20 @@ import ServicesPanel from "./components/ServicesPanel";
 import MembersPanel from "./components/MembersPanel";
 import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
+import DataPanel from "./components/DataPanel";
 import VisitsPanel from "./components/VisitsPanel";
 import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import { colors } from "./theme";
-import useIsPhone from "./useIsPhone";
 
 const PAGES = [
-  { id: "overview", label: "종합", kind: "feature" },
+  { id: "overview", label: "대시보드", kind: "feature" },
   { id: "services", label: "서비스 상태", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
   { id: "openapi", label: "API 사용량", kind: "feature" },
   { id: "visits", label: "접속 현황", kind: "feature" },
   { id: "batches", label: "배치 상태", kind: "feature" },
+  { id: "data", label: "데이터 관리", kind: "feature" },
   { id: "about", label: "소개", kind: "info" },
   { id: "contact", label: "저장소 · 문의", kind: "info" },
 ];
@@ -42,7 +45,6 @@ function resolveHubUrl() {
 }
 
 function App() {
-  const isPhone = useIsPhone();
   const hubUrl = resolveHubUrl();
   const storedUsername = window.SjLabAuth ? window.SjLabAuth.getUsername() : "";
 
@@ -65,6 +67,8 @@ function App() {
   const [batches, setBatches] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
   const [visits, setVisits] = useState({ data: null, loading: false, error: "" });
+  const [dataTables, setDataTables] = useState({ data: null, loading: false, error: "" });
+  const [dataRows, setDataRows] = useState({ data: null, loading: false, error: "" });
 
   const handleLogout = useCallback(() => {
     if (window.SjLabAuth) {
@@ -188,6 +192,49 @@ function App() {
     }
   }, []);
 
+  const loadDataTables = useCallback(async () => {
+    setDataTables((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchDataTables();
+      setDataTables({ data, loading: false, error: "" });
+    } catch (err) {
+      setDataTables((prev) => ({ ...prev, loading: false, error: err.message || "조회에 실패했습니다." }));
+    }
+  }, []);
+
+  // 표를 빠르게 바꿔 누르면 앞서 보낸 응답이 나중에 올 수 있다. 마지막 요청의 응답만 쓴다.
+  const dataRowsSeq = useRef(0);
+  const loadDataRows = useCallback(async (params) => {
+    const seq = dataRowsSeq.current + 1;
+    dataRowsSeq.current = seq;
+    setDataRows((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchDataRows(params);
+      if (seq !== dataRowsSeq.current) return;
+      setDataRows({ data, loading: false, error: "" });
+    } catch (err) {
+      if (seq !== dataRowsSeq.current) return;
+      setDataRows((prev) => ({ ...prev, loading: false, error: err.message || "조회에 실패했습니다." }));
+    }
+  }, []);
+
+  // 대시보드가 뜬 뒤 나머지 탭을 뒤에서 미리 받아 둔다(2026-12-22 사용자 지적: "데이터들이 너무 늦게 떠").
+  // 전에는 탭을 처음 누를 때마다 그때 요청을 보내 매번 기다렸다. 한 번만 하고, 이미 받았거나 받는 중인 탭은 건너뛴다.
+  const prefetched = useRef(false);
+  useEffect(() => {
+    if (authState.phase !== "granted" || prefetched.current) return;
+    if (!overview.data && !overview.error) return;
+    prefetched.current = true;
+    if (!services.data && !services.loading) loadServices(false);
+    if (!visits.data && !visits.loading) loadVisits(visitDays);
+    if (!members.data && !members.loading) loadMembers();
+    if (!openApi.data && !openApi.loading) loadOpenApi(openApiDays);
+    if (!batches.data && !batches.loading) loadBatches(false);
+    if (!dataTables.data && !dataTables.loading) loadDataTables();
+    // 대시보드 결과가 처음 생길 때 한 번만 본다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authState.phase, overview.data, overview.error]);
+
   // 권한 확인 후 현재 활성 탭 데이터를 필요 시 불러온다.
   useEffect(() => {
     if (authState.phase !== "granted") return;
@@ -203,6 +250,8 @@ function App() {
       loadBatches(false);
     } else if (activePage === "visits" && !visits.data && !visits.loading) {
       loadVisits(visitDays);
+    } else if (activePage === "data" && !dataTables.data && !dataTables.loading) {
+      loadDataTables();
     }
   }, [
     authState.phase,
@@ -221,6 +270,9 @@ function App() {
     visits.data,
     visits.loading,
     visitDays,
+    dataTables.data,
+    dataTables.loading,
+    loadDataTables,
     loadVisits,
     loadOverview,
     loadServices,
@@ -247,19 +299,16 @@ function App() {
   const isInfoPage = activePage === "about" || activePage === "contact";
 
   return (
-    <div style={appStyle}>
-      <Header
-        pages={visiblePages}
-        activePage={activePage}
-        onSelectPage={setActivePage}
-        username={authState.username}
-        isAdmin={authState.isAdmin}
-        isTour={authState.phase === "granted" && authState.viewMode === "tour"}
-        onLogout={handleLogout}
-        hubUrl={hubUrl}
-      />
-
-      <main style={mainStyle(isPhone)}>
+    <AdminShell
+      pages={visiblePages}
+      activePage={activePage}
+      onSelectPage={setActivePage}
+      username={authState.username}
+      isAdmin={authState.isAdmin}
+      isTour={authState.phase === "granted" && authState.viewMode === "tour"}
+      onLogout={handleLogout}
+      hubUrl={hubUrl}
+    >
         {isInfoPage ? (
           activePage === "about" ? <AboutPage /> : <ContactPage />
         ) : authState.phase === "loading" ? (
@@ -329,6 +378,15 @@ function App() {
                 onRefresh={() => loadVisits(visitDays)}
                 isTour={authState.viewMode === "tour"}
               />
+            ) : activePage === "data" ? (
+              <DataPanel
+                tables={dataTables.data}
+                rows={dataRows.data}
+                loading={dataTables.loading || dataRows.loading}
+                error={dataTables.error || dataRows.error}
+                onSelectTable={() => {}}
+                onSearch={loadDataRows}
+              />
             ) : (
               <BatchesPanel
                 data={batches.data}
@@ -339,27 +397,11 @@ function App() {
             )}
           </>
         )}
-      </main>
-    </div>
+    </AdminShell>
   );
 }
 
 export default App;
-
-const appStyle = {
-  minHeight: "100vh",
-  display: "flex",
-  flexDirection: "column",
-};
-
-const mainStyle = (isPhone) => ({
-  width: "100%",
-  maxWidth: "78rem",
-  margin: "0 auto",
-  padding: isPhone ? "1.4rem 0.85rem 3rem" : "1.8rem 2rem 3.5rem",
-  boxSizing: "border-box",
-  flex: 1,
-});
 
 const loadingBoxStyle = {
   maxWidth: "28rem",

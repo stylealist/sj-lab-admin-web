@@ -7,25 +7,29 @@
  * 모든 글자·바탕 조합은 WCAG AA(4.5:1 이상) 대비를 지킨다.
  */
 export const colors = {
-  backdrop: "#142440",
-  shell: "linear-gradient(160deg, #182b4d 0%, #1b3159 55%, #203766 100%)",
-  surface: "rgba(27, 49, 89, 0.92)",
-  surfaceSolid: "#1b3159",
-  raised: "rgba(148, 178, 232, 0.12)",
-  raisedHover: "rgba(148, 178, 232, 0.2)",
-  raisedSolid: "#2a406a",
-  line: "rgba(148, 178, 232, 0.22)",
-  lineStrong: "rgba(148, 178, 232, 0.42)",
+  // 2026-12-22 관리자 콘솔 개편: 그라데이션 · 반투명 카드를 걷어 내고 평평한 바탕 + 또렷한 테두리로 바꿨다.
+  // 바탕(backdrop) → 카드(surface) → 카드 안 칸(raised) 세 단계만 쓴다.
+  backdrop: "#0e1a2f",
+  sidebar: "#0b1424",
+  topbar: "rgba(14, 26, 47, 0.94)",
+  shell: "#0e1a2f",
+  surface: "#14233f",
+  surfaceSolid: "#14233f",
+  raised: "rgba(148, 178, 232, 0.07)",
+  raisedHover: "rgba(148, 178, 232, 0.14)",
+  raisedSolid: "#1c2d4d",
+  line: "rgba(148, 178, 232, 0.16)",
+  lineStrong: "rgba(148, 178, 232, 0.34)",
 
   text: "#f8fafc",
-  textSoft: "rgba(226, 232, 240, 0.88)",
-  textFaint: "rgba(226, 232, 240, 0.72)",
+  textSoft: "rgba(226, 232, 240, 0.86)",
+  textFaint: "rgba(226, 232, 240, 0.7)",
 
   // 관리자 콘솔 시그니처(인디고) + 플랫폼 공통 블루(임장 노트 · 시설물 · API 센터)
   brand: "#4f46e5",
   brandDeep: "#312e81",
   brandLight: "#a5b4fc",
-  brandSoft: "rgba(99, 102, 241, 0.22)",
+  brandSoft: "rgba(99, 102, 241, 0.2)",
   brandLine: "rgba(165, 180, 252, 0.36)",
 
   accent: "#7cb0f5",
@@ -38,31 +42,33 @@ export const colors = {
   tealBar: "rgba(94, 234, 212, 0.42)",
 
   ok: "#34d399",
-  okSoft: "rgba(52, 211, 153, 0.15)",
+  okSoft: "rgba(52, 211, 153, 0.13)",
   okLine: "rgba(52, 211, 153, 0.36)",
 
   warn: "#fbbf24",
-  warnSoft: "rgba(251, 191, 36, 0.14)",
+  warnSoft: "rgba(251, 191, 36, 0.12)",
   warnLine: "rgba(251, 191, 36, 0.34)",
 
   danger: "#fca5a5",
-  dangerSoft: "rgba(248, 113, 113, 0.15)",
-  dangerLine: "rgba(248, 113, 113, 0.36)",
+  dangerSoft: "rgba(248, 113, 113, 0.14)",
+  dangerLine: "rgba(248, 113, 113, 0.4)",
+
+  neutralBar: "rgba(148, 178, 232, 0.3)",
 
   shadow: "0 14px 36px rgba(4, 9, 20, 0.42)",
-  shadowSoft: "0 4px 14px rgba(4, 9, 20, 0.28)",
+  shadowSoft: "0 1px 2px rgba(4, 9, 20, 0.35)",
 };
 
 export const card = {
   background: colors.surface,
   border: `1px solid ${colors.line}`,
-  borderRadius: "14px",
+  borderRadius: "12px",
   boxShadow: colors.shadowSoft,
   color: colors.text,
 };
 
 export const sectionTitle = {
-  fontSize: "1.05rem",
+  fontSize: "0.98rem",
   fontWeight: 600,
   color: colors.text,
   letterSpacing: "-0.01em",

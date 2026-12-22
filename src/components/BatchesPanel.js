@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { formatCompactNumber, formatNumber } from "../api";
 import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
+import { PageHeader } from "./ui";
 
 const DOMAIN_FILTERS = ["전체", "부동산", "지도 · 주변시설", "현장 시설물"];
 
@@ -30,18 +31,18 @@ function BatchesPanel({ data, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <div style={topRowStyle(isPhone)}>
-        <div>
-          <h2 style={pageTitleStyle}>배치 적재 현황</h2>
-          <p style={hint}>
-            공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태입니다(60초 캐시).
-            {data && data.checked_at ? ` · 기준 시각 ${data.checked_at}` : ""}
-          </p>
-        </div>
-        <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
-          {loading ? "조회 중..." : "↻ 지금 다시 조회"}
-        </button>
-      </div>
+      <PageHeader
+        title="배치 적재 현황"
+        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태입니다(60초 캐시)."
+        meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
+        actions={
+          <>
+            <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
+              {loading ? "조회 중..." : "↻ 지금 다시 조회"}
+            </button>
+          </>
+        }
+      />
 
       {error && <div style={errorBoxStyle}>{error}</div>}
 
@@ -132,16 +133,6 @@ function KpiCard({ title, value, accent }) {
 export default BatchesPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
-
-const topRowStyle = (isPhone) => ({
-  display: "flex",
-  flexDirection: isPhone ? "column" : "row",
-  justifyContent: "space-between",
-  alignItems: isPhone ? "flex-start" : "center",
-  gap: "0.75rem",
-});
-
-const pageTitleStyle = { fontSize: "1.3rem", fontWeight: 700, color: colors.text, marginBottom: "0.2rem" };
 
 const kpiGridStyle = (isPhone) => ({
   display: "grid",

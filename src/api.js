@@ -90,6 +90,14 @@ export function fetchBatches(refresh) {
   return get("/batches", refresh ? { refresh: "true" } : undefined);
 }
 
+export function fetchDataTables() {
+  return get("/data/tables");
+}
+
+export function fetchDataRows(params) {
+  return get("/data/rows", params);
+}
+
 export function formatNumber(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "-";

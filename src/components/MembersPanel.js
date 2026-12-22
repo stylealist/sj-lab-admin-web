@@ -2,6 +2,7 @@ import React from "react";
 import { formatNumber } from "../api";
 import { badgeStyle, card, colors, ghostButton, hint, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
+import { PageHeader } from "./ui";
 
 const ACTIVITY_LABELS = {
   FAVORITE: { text: "관심 단지", tone: "brand" },
@@ -22,18 +23,18 @@ function MembersPanel({ data, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <div style={topRowStyle(isPhone)}>
-        <div>
-          <h2 style={pageTitleStyle}>회원 현황</h2>
-          <p style={hint}>
-            임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록, 임장 계획, 카카오 알림 연결 현황입니다.
-            {data && data.checked_at ? ` · 조회 시각 ${data.checked_at}` : ""}
-          </p>
-        </div>
-        <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
-          {loading ? "조회 중..." : "↻ 새로고침"}
-        </button>
-      </div>
+      <PageHeader
+        title="회원 현황"
+        description="임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록, 임장 계획, 카카오 알림 연결 현황입니다."
+        meta={data && data.checked_at ? `조회 시각 ${data.checked_at}` : null}
+        actions={
+          <>
+            <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
+              {loading ? "조회 중..." : "↻ 새로고침"}
+            </button>
+          </>
+        }
+      />
 
       {error && <div style={errorBoxStyle}>{error}</div>}
 
@@ -160,16 +161,6 @@ function KpiCard({ title, value, accent }) {
 export default MembersPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
-
-const topRowStyle = (isPhone) => ({
-  display: "flex",
-  flexDirection: isPhone ? "column" : "row",
-  justifyContent: "space-between",
-  alignItems: isPhone ? "flex-start" : "center",
-  gap: "0.75rem",
-});
-
-const pageTitleStyle = { fontSize: "1.3rem", fontWeight: 700, color: colors.text, marginBottom: "0.2rem" };
 
 const kpiGridStyle = (isPhone) => ({
   display: "grid",

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "../api";
 import { card, chip, chipOn, colors, ghostButton, hint, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
+import { PageHeader } from "./ui";
 
 const DAY_OPTIONS = [7, 14, 30];
 
@@ -24,26 +25,23 @@ function VisitsPanel({ data, days, onChangeDays, loading, error, onRefresh, isTo
 
   return (
     <div style={wrapStyle}>
-      <div style={topRowStyle(isPhone)}>
-        <div>
-          <h2 style={pageTitleStyle}>접속 현황</h2>
-          <p style={hint}>
-            허브 · 지도 · 임장 노트 · API 센터 · 관리자 페이지를 연 횟수와 방문자 수입니다. 로그인한 사람은
-            아이디와 IP를, 로그인 화면만 본 사람은 IP를 남깁니다.
-            {data && data.checked_at ? ` · 조회 시각 ${data.checked_at}` : ""}
-          </p>
-        </div>
-        <div style={controlsStyle}>
-          {DAY_OPTIONS.map((d) => (
-            <button key={d} type="button" style={days === d ? chipOn : chip} onClick={() => onChangeDays(d)}>
-              최근 {d}일
+      <PageHeader
+        title="접속 현황"
+        description="허브 · 지도 · 임장 노트 · API 센터 · 관리자 페이지를 연 횟수와 방문자 수입니다. 로그인한 사람은 아이디와 IP를, 로그인 화면만 본 사람은 IP를 남깁니다."
+        meta={data && data.checked_at ? `조회 시각 ${data.checked_at}` : null}
+        actions={
+          <div style={controlsStyle}>
+            {DAY_OPTIONS.map((d) => (
+              <button key={d} type="button" style={days === d ? chipOn : chip} onClick={() => onChangeDays(d)}>
+                최근 {d}일
+              </button>
+            ))}
+            <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
+              {loading ? "조회 중..." : "↻ 새로고침"}
             </button>
-          ))}
-          <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
-            {loading ? "조회 중..." : "↻ 새로고침"}
-          </button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {error && <div style={errorBoxStyle}>{error}</div>}
 
@@ -419,15 +417,6 @@ export default VisitsPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
 
-const topRowStyle = (isPhone) => ({
-  display: "flex",
-  flexDirection: isPhone ? "column" : "row",
-  justifyContent: "space-between",
-  alignItems: isPhone ? "flex-start" : "center",
-  gap: "0.75rem",
-});
-
-const pageTitleStyle = { fontSize: "1.3rem", fontWeight: 700, color: colors.text, marginBottom: "0.2rem" };
 const controlsStyle = { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" };
 
 const kpiGridStyle = (isPhone) => ({

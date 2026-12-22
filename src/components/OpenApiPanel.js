@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "../api";
 import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
+import { PageHeader } from "./ui";
 
 const DAY_OPTIONS = [7, 14, 30];
 
@@ -18,30 +19,28 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <div style={topRowStyle(isPhone)}>
-        <div>
-          <h2 style={pageTitleStyle}>OpenAPI 사용량</h2>
-          <p style={hint}>
-            공개 API 키 발급 현황과 일별 호출량·오류율·평균 응답 시간을 확인합니다(api 스키마 조회 전용).
-            {data && data.checked_at ? ` · 조회 시각 ${data.checked_at}` : ""}
-          </p>
-        </div>
-        <div style={controlsStyle}>
-          {DAY_OPTIONS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              style={days === d ? chipOn : chip}
-              onClick={() => onChangeDays(d)}
-            >
-              최근 {d}일
+      <PageHeader
+        title="OpenAPI 사용량"
+        description="공개 API 키 발급 현황과 일별 호출량·오류율·평균 응답 시간을 확인합니다(api 스키마 조회 전용)."
+        meta={data && data.checked_at ? `조회 시각 ${data.checked_at}` : null}
+        actions={
+          <div style={controlsStyle}>
+            {DAY_OPTIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                style={days === d ? chipOn : chip}
+                onClick={() => onChangeDays(d)}
+              >
+                최근 {d}일
+              </button>
+            ))}
+            <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
+              {loading ? "조회 중..." : "↻ 새로고침"}
             </button>
-          ))}
-          <button type="button" style={ghostButton} onClick={onRefresh} disabled={loading}>
-            {loading ? "조회 중..." : "↻ 새로고침"}
-          </button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {error && <div style={errorBoxStyle}>{error}</div>}
 
@@ -282,16 +281,6 @@ function KpiCard({ title, value, sub, accent }) {
 export default OpenApiPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
-
-const topRowStyle = (isPhone) => ({
-  display: "flex",
-  flexDirection: isPhone ? "column" : "row",
-  justifyContent: "space-between",
-  alignItems: isPhone ? "flex-start" : "center",
-  gap: "0.75rem",
-});
-
-const pageTitleStyle = { fontSize: "1.3rem", fontWeight: 700, color: colors.text, marginBottom: "0.2rem" };
 
 const controlsStyle = { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem" };
 
