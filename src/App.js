@@ -5,6 +5,7 @@ import {
   fetchDataTables,
   fetchMe,
   fetchMembers,
+  fetchNotices,
   fetchOpenApi,
   fetchOverview,
   fetchServices,
@@ -20,6 +21,7 @@ import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
 import DataPanel from "./components/DataPanel";
 import VisitsPanel from "./components/VisitsPanel";
+import NoticesPanel from "./components/NoticesPanel";
 import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import { colors } from "./theme";
@@ -32,6 +34,7 @@ const PAGES = [
   { id: "visits", label: "접속 현황", kind: "feature" },
   { id: "batches", label: "배치 상태", kind: "feature" },
   { id: "data", label: "데이터 관리", kind: "feature" },
+  { id: "notices", label: "공지", kind: "feature" },
   { id: "about", label: "소개", kind: "info" },
   { id: "contact", label: "저장소 · 문의", kind: "info" },
 ];
@@ -67,6 +70,7 @@ function App() {
   const [batches, setBatches] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
   const [visits, setVisits] = useState({ data: null, loading: false, error: "" });
+  const [notices, setNotices] = useState({ data: null, loading: false, error: "" });
   const [dataTables, setDataTables] = useState({ data: null, loading: false, error: "" });
   const [dataRows, setDataRows] = useState({ data: null, loading: false, error: "" });
 
@@ -192,6 +196,16 @@ function App() {
     }
   }, []);
 
+  const loadNotices = useCallback(async () => {
+    setNotices((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchNotices();
+      setNotices({ data, loading: false, error: "" });
+    } catch (err) {
+      setNotices((prev) => ({ ...prev, loading: false, error: err.message || "조회에 실패했습니다." }));
+    }
+  }, []);
+
   const loadDataTables = useCallback(async () => {
     setDataTables((prev) => ({ ...prev, loading: true, error: "" }));
     try {
@@ -252,6 +266,8 @@ function App() {
       loadVisits(visitDays);
     } else if (activePage === "data" && !dataTables.data && !dataTables.loading) {
       loadDataTables();
+    } else if (activePage === "notices" && !notices.data && !notices.loading) {
+      loadNotices();
     }
   }, [
     authState.phase,
@@ -272,6 +288,9 @@ function App() {
     visitDays,
     dataTables.data,
     dataTables.loading,
+    notices.data,
+    notices.loading,
+    loadNotices,
     loadDataTables,
     loadVisits,
     loadOverview,
@@ -367,6 +386,7 @@ function App() {
                 loading={openApi.loading}
                 error={openApi.error}
                 onRefresh={() => loadOpenApi(openApiDays)}
+                isTour={authState.viewMode === "tour"}
               />
             ) : activePage === "visits" ? (
               <VisitsPanel
@@ -376,6 +396,14 @@ function App() {
                 loading={visits.loading}
                 error={visits.error}
                 onRefresh={() => loadVisits(visitDays)}
+                isTour={authState.viewMode === "tour"}
+              />
+            ) : activePage === "notices" ? (
+              <NoticesPanel
+                data={notices.data}
+                loading={notices.loading}
+                error={notices.error}
+                onRefresh={loadNotices}
                 isTour={authState.viewMode === "tour"}
               />
             ) : activePage === "data" ? (

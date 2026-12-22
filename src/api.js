@@ -32,10 +32,13 @@ async function get(path, params) {
   return request("GET", path, params);
 }
 
-async function request(method, path, params) {
+async function request(method, path, params, body) {
+  const headers = authHeaders();
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(getApiBaseUrl() + PREFIX + path + buildQuery(params), {
     method,
-    headers: authHeaders(),
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
   let data = null;
@@ -96,6 +99,28 @@ export function fetchDataTables() {
 
 export function fetchDataRows(params) {
   return get("/data/rows", params);
+}
+
+// 공지(2026-12-22). 쓰기는 관리자만 — 둘러보기 계정은 서버가 403 으로 막는다.
+export function fetchNotices() {
+  return get("/notices");
+}
+
+export function createNotice(body) {
+  return request("POST", "/notices", undefined, body);
+}
+
+export function updateNotice(noticeId, body) {
+  return request("PUT", "/notices/" + encodeURIComponent(noticeId), undefined, body);
+}
+
+export function takeDownNotice(noticeId) {
+  return request("DELETE", "/notices/" + encodeURIComponent(noticeId));
+}
+
+// OpenAPI 계정 정지 · 하루 한도(2026-12-22). daily_quota 가 null 이면 기본값으로 되돌린다.
+export function updateOpenApiPolicy(body) {
+  return request("PUT", "/openapi/policy", undefined, body);
 }
 
 export function formatNumber(value) {

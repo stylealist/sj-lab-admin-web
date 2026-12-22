@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { formatNumber } from "../api";
-import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, sectionTitle } from "../theme";
+import { formatNumber, updateOpenApiPolicy } from "../api";
+import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, primaryButton, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
 import { PageHeader } from "./ui";
 
@@ -9,8 +9,11 @@ const DAY_OPTIONS = [7, 14, 30];
 /**
  * OpenAPI 사용량 — 키 현황 · 일별 호출량 SVG 차트(외부 라이브러리 없음) · API별 통계 · 키 목록.
  */
-function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
+function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh, isTour }) {
   const isPhone = useIsPhone();
+  // 계정 정지 · 하루 한도(2026-12-22). 정책 표가 있고 관리자일 때만 "관리" 버튼을 그린다.
+  const [editing, setEditing] = useState(null);
+  const canManage = Boolean(data && data.policy_ready && !data.masked && !isTour);
   const ready = data && data.ready;
   const summary = (data && data.summary) || {};
   const daily = (data && data.daily) || [];
@@ -129,26 +132,48 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
                       <th style={thRightStyle}>오늘 / 한도</th>
                       <th style={thRightStyle}>{days}일 호출</th>
                       <th style={thStyle}>최근 사용</th>
+                      {canManage && <th style={thStyle}>관리</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {keys.map((k) => {
                       const active = k.use_yn === "y";
+                      const suspended = active && k.suspended;
+                      const quota = k.effective_quota != null ? k.effective_quota : k.daily_quota;
                       return (
                         <tr key={k.key_id} style={trStyle}>
                           <td style={tdStrongStyle}>{k.owner_username}</td>
                           <td style={tdMonoStyle}>{k.key_prefix}...</td>
                           <td style={tdStyle}>{k.label || "-"}</td>
                           <td style={tdStyle}>
-                            <span style={badgeStyle(active ? "ok" : "neutral")}>
-                              {active ? "사용 중" : "폐기됨"}
+                            <span
+                              style={badgeStyle(suspended ? "danger" : active ? "ok" : "neutral")}
+                              title={suspended && k.suspend_reason ? "사유: " + k.suspend_reason : undefined}
+                            >
+                              {suspended ? "정지" : active ? "사용 중" : "폐기됨"}
                             </span>
                           </td>
                           <td style={tdRightStyle}>
-                            {formatNumber(k.today_calls)} / {formatNumber(k.daily_quota)}
+                            {formatNumber(k.today_calls)} / {formatNumber(quota)}
+                            {active && k.policy_quota != null && <span style={customQuotaStyle}>직접</span>}
                           </td>
                           <td style={tdRightStyle}>{formatNumber(k.period_calls)}</td>
                           <td style={tdMonoStyle}>{k.last_used_at || "-"}</td>
+                          {canManage && (
+                            <td style={tdStyle}>
+                              {active ? (
+                                <button
+                                  type="button"
+                                  style={manageButtonStyle(editing && editing.owner_username === k.owner_username)}
+                                  onClick={() => setEditing(k)}
+                                >
+                                  관리
+                                </button>
+                              ) : (
+                                <span style={{ color: colors.textFaint }}>-</span>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
@@ -156,9 +181,116 @@ function OpenApiPanel({ data, days, onChangeDays, loading, error, onRefresh }) {
                 </table>
               </div>
             )}
+            {data && !data.policy_ready && !data.masked && keys.length > 0 && (
+              <p style={hint}>
+                계정 정지 · 하루 한도 바꾸기는 정책 표(api.openapi_account_policy)를 만든 뒤에 켜집니다
+                (sj-lab/db/api/openapi_account_policy.sql).
+              </p>
+            )}
+            {canManage && editing && (
+              <PolicyEditor
+                key={editing.owner_username}
+                row={editing}
+                onClose={() => setEditing(null)}
+                onSaved={() => {
+                  setEditing(null);
+                  onRefresh();
+                }}
+              />
+            )}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * 한 계정의 정지 · 하루 한도. 공개 API 서버가 호출마다 읽으므로 저장하면 바로 걸린다.
+ * 정책은 키가 아니라 계정에 붙어서, 주인이 키를 버리고 새로 받아도 그대로 따라간다.
+ */
+function PolicyEditor({ row, onClose, onSaved }) {
+  const [quota, setQuota] = useState(row.policy_quota != null ? String(row.policy_quota) : "");
+  const [suspended, setSuspended] = useState(Boolean(row.suspended));
+  const [reason, setReason] = useState(row.suspend_reason || "");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const save = async (reset) => {
+    if (suspended && !reset && !window.confirm(row.owner_username + " 계정의 OpenAPI 호출을 멈출까요? 키로 불러도 403 이 됩니다.")) {
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      await updateOpenApiPolicy(
+        reset
+          ? { owner_username: row.owner_username, daily_quota: null, suspended: false }
+          : { owner_username: row.owner_username, daily_quota: quota.trim() === "" ? null : quota, suspended, reason }
+      );
+      onSaved();
+    } catch (err) {
+      setMessage(err.message || "저장하지 못했습니다.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={editorStyle}>
+      <div style={editorHeadStyle}>
+        <span style={sectionTitle}>{row.owner_username} 계정 관리</span>
+        <button type="button" style={ghostButton} onClick={onClose} disabled={saving}>
+          닫기
+        </button>
+      </div>
+      <p style={hint}>
+        키가 아니라 계정에 적습니다. 주인이 키를 버리고 새로 받아도 정지와 한도가 그대로 따라갑니다.
+        {row.policy_updated_at ? ` 마지막으로 바꾼 때 ${row.policy_updated_at}.` : ""}
+      </p>
+      <div style={editorRowStyle}>
+        <label style={editorFieldStyle}>
+          <span style={editorLabelStyle}>하루 한도 (비우면 기본 {formatNumber(row.daily_quota)}회)</span>
+          <input
+            type="number"
+            min="0"
+            max="1000000"
+            inputMode="numeric"
+            style={editorInputStyle}
+            value={quota}
+            placeholder={String(row.daily_quota || 1000)}
+            onChange={(e) => setQuota(e.target.value)}
+          />
+        </label>
+        <label style={editorCheckStyle}>
+          <input type="checkbox" checked={suspended} onChange={(e) => setSuspended(e.target.checked)} />
+          <span>호출 정지</span>
+        </label>
+      </div>
+      {suspended && (
+        <label style={editorFieldStyle}>
+          <span style={editorLabelStyle}>정지 사유 (본인이 403 응답에서 봅니다, 200자까지)</span>
+          <input
+            type="text"
+            maxLength={200}
+            style={editorInputStyle}
+            value={reason}
+            placeholder="예) 짧은 시간에 너무 많이 불러 잠시 멈춥니다."
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+      )}
+      {message && <div style={errorBoxStyle}>{message}</div>}
+      <div style={editorActionsStyle}>
+        {(row.policy_quota != null || row.suspended) && (
+          <button type="button" style={ghostButton} onClick={() => save(true)} disabled={saving}>
+            기본값으로 되돌리기
+          </button>
+        )}
+        <button type="button" style={primaryButton} onClick={() => save(false)} disabled={saving}>
+          {saving ? "저장 중..." : "저장"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -343,6 +475,57 @@ const tdMonoStyle = {
   fontFamily: '"SFMono-Regular", Consolas, monospace',
 };
 const codeStyle = { color: colors.accent, fontSize: "0.8rem" };
+
+const customQuotaStyle = {
+  marginLeft: "0.4rem",
+  padding: "0.05rem 0.4rem",
+  borderRadius: "999px",
+  fontSize: "0.7rem",
+  color: colors.brandLight,
+  border: `1px solid ${colors.brandLine}`,
+};
+const manageButtonStyle = (on) => ({
+  ...ghostButton,
+  padding: "0.25rem 0.65rem",
+  fontSize: "0.76rem",
+  border: `1px solid ${on ? colors.brandLight : colors.line}`,
+  color: on ? "#ffffff" : colors.textSoft,
+});
+const editorStyle = {
+  padding: "1rem",
+  borderRadius: "10px",
+  background: colors.raised,
+  border: `1px solid ${colors.brandLine}`,
+  display: "flex",
+  flexDirection: "column",
+  gap: "0.75rem",
+};
+const editorHeadStyle = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" };
+const editorRowStyle = { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "0.75rem 1.25rem" };
+const editorFieldStyle = { display: "flex", flexDirection: "column", gap: "0.3rem", flex: "1 1 14rem", maxWidth: "26rem", minWidth: 0 };
+const editorLabelStyle = { fontSize: "0.76rem", fontWeight: 600, color: colors.textFaint };
+const editorInputStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "0.5rem 0.6rem",
+  borderRadius: "8px",
+  border: `1px solid ${colors.line}`,
+  background: colors.raisedSolid,
+  color: colors.text,
+  fontFamily: "inherit",
+  fontSize: "0.86rem",
+  colorScheme: "dark",
+};
+const editorCheckStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: "0.45rem",
+  padding: "0.5rem 0",
+  fontSize: "0.86rem",
+  color: colors.text,
+  cursor: "pointer",
+};
+const editorActionsStyle = { display: "flex", justifyContent: "flex-end", gap: "0.5rem", flexWrap: "wrap" };
 
 const emptyTextStyle = { color: colors.textFaint, fontSize: "0.86rem", padding: "0.5rem 0" };
 

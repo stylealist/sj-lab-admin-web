@@ -20,6 +20,8 @@ const COLLAPSE_KEY = "sjAdminSidebarCollapsed";
 const GROUPS = [
   { id: "monitor", label: "모니터링", pages: ["overview", "services", "visits"] },
   { id: "data", label: "운영 데이터", pages: ["members", "openapi", "batches", "data"] },
+  // 2026-12-22: 쓰기가 있는 화면은 따로 묶는다(공지 올리기 · 내리기).
+  { id: "manage", label: "운영 작업", pages: ["notices"] },
 ];
 
 function useWide() {
