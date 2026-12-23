@@ -90,6 +90,11 @@ export function fetchVisits(days) {
 }
 
 // DB 상태판(2026-12-23). refresh 는 관리자만 먹는다(둘러보기는 서버가 담아 둔 값).
+/** 시설물 보수 처리 현황(2026-12-23): 보수 필요 시설물의 내업 상태 · 지역 · 월별 · 목록 */
+export function fetchFacilityRepairs(refresh) {
+  return get("/facility-repairs", refresh ? { refresh: "true" } : undefined);
+}
+
 /** 운영 사이트 점검(2026-12-23): 다섯 정적 사이트의 첫 화면 · 스크립트 · 배포 시각 · 인증서 */
 export function fetchSites(refresh) {
   return get("/sites", refresh ? { refresh: "true" } : undefined);

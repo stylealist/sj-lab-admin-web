@@ -19,7 +19,7 @@ const COLLAPSE_KEY = "sjAdminSidebarCollapsed";
 
 const GROUPS = [
   { id: "monitor", label: "모니터링", pages: ["overview", "services", "sites", "db", "visits"] },
-  { id: "data", label: "운영 데이터", pages: ["members", "openapi", "batches", "data"] },
+  { id: "data", label: "운영 데이터", pages: ["members", "openapi", "batches", "facilities", "data"] },
   // 2026-12-22: 쓰기가 있는 화면은 따로 묶는다(공지 올리기 · 내리기).
   { id: "manage", label: "운영 작업", pages: ["notices"] },
 ];
@@ -416,6 +416,13 @@ function PageIcon({ id }) {
       <Svg>
         <path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5" />
         <path d="M13.5 5l-3 14" />
+      </Svg>
+    );
+  if (id === "facilities")
+    // 시설물 보수(2026-12-23): 렌치
+    return (
+      <Svg>
+        <path d="M14.7 6.3a4 4 0 00-5.4 5.1L4.5 16.2a1.8 1.8 0 002.5 2.5l4.8-4.8a4 4 0 005.1-5.4l-2.4 2.4-2.2-.6-.6-2.2 2.4-2.4z" />
       </Svg>
     );
   if (id === "batches")
