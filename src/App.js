@@ -3,6 +3,7 @@ import {
   fetchBatches,
   fetchDataRows,
   fetchDataTables,
+  fetchDb,
   fetchMe,
   fetchMembers,
   fetchNotices,
@@ -20,6 +21,7 @@ import MembersPanel from "./components/MembersPanel";
 import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
 import DataPanel from "./components/DataPanel";
+import DbPanel from "./components/DbPanel";
 import VisitsPanel from "./components/VisitsPanel";
 import NoticesPanel from "./components/NoticesPanel";
 import AboutPage from "./components/AboutPage";
@@ -29,6 +31,7 @@ import { colors } from "./theme";
 const PAGES = [
   { id: "overview", label: "대시보드", kind: "feature" },
   { id: "services", label: "서비스 상태", kind: "feature" },
+  { id: "db", label: "DB 상태", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
   { id: "openapi", label: "API 관리", kind: "feature" },
   { id: "visits", label: "접속 현황", kind: "feature" },
@@ -68,6 +71,7 @@ function App() {
   const [openApiDays, setOpenApiDays] = useState(14);
   const [openApi, setOpenApi] = useState({ data: null, loading: false, error: "" });
   const [batches, setBatches] = useState({ data: null, loading: false, error: "" });
+  const [db, setDb] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
   const [visits, setVisits] = useState({ data: null, loading: false, error: "" });
   const [notices, setNotices] = useState({ data: null, loading: false, error: "" });
@@ -186,6 +190,16 @@ function App() {
     }
   }, []);
 
+  const loadDb = useCallback(async (refresh) => {
+    setDb((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchDb(refresh);
+      setDb({ data, loading: false, error: "" });
+    } catch (err) {
+      setDb((prev) => ({ ...prev, loading: false, error: err.message || "조회에 실패했습니다." }));
+    }
+  }, []);
+
   const loadVisits = useCallback(async (days) => {
     setVisits((prev) => ({ ...prev, loading: true, error: "" }));
     try {
@@ -244,6 +258,7 @@ function App() {
     if (!members.data && !members.loading) loadMembers();
     if (!openApi.data && !openApi.loading) loadOpenApi(openApiDays);
     if (!batches.data && !batches.loading) loadBatches(false);
+    if (!db.data && !db.loading) loadDb(false);
     if (!dataTables.data && !dataTables.loading) loadDataTables();
     // 대시보드 결과가 처음 생길 때 한 번만 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,6 +277,8 @@ function App() {
       loadOpenApi(openApiDays);
     } else if (activePage === "batches" && !batches.data && !batches.loading) {
       loadBatches(false);
+    } else if (activePage === "db" && !db.data && !db.loading) {
+      loadDb(false);
     } else if (activePage === "visits" && !visits.data && !visits.loading) {
       loadVisits(visitDays);
     } else if (activePage === "data" && !dataTables.data && !dataTables.loading) {
@@ -283,6 +300,8 @@ function App() {
     openApiDays,
     batches.data,
     batches.loading,
+    db.data,
+    db.loading,
     visits.data,
     visits.loading,
     visitDays,
@@ -298,6 +317,7 @@ function App() {
     loadMembers,
     loadOpenApi,
     loadBatches,
+    loadDb,
   ]);
 
   const handleChangeOpenApiDays = (nextDays) => {
@@ -406,6 +426,8 @@ function App() {
                 onRefresh={loadNotices}
                 isTour={authState.viewMode === "tour"}
               />
+            ) : activePage === "db" ? (
+              <DbPanel data={db.data} loading={db.loading} error={db.error} onRefresh={loadDb} />
             ) : activePage === "data" ? (
               <DataPanel
                 tables={dataTables.data}

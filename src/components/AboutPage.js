@@ -8,6 +8,10 @@ const FEATURES = [
     desc: "Eureka 레지스트리에 등록된 백엔드 서버와 인스턴스 목록을 확인하고, 각 서비스의 응답 시간(ms)을 측정합니다.",
   },
   {
+    title: "DB 상태",
+    desc: "운영 DB 의 크기와 큰 표, 계정별 연결 수, 지금 도는 쿼리와 잠금 대기, 캐시 적중률을 보고 연결이 차거나 쿼리가 오래 돌면 경고합니다.",
+  },
+  {
     title: "회원 현황",
     desc: "임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록, 임장 계획, 카카오 알림 연결 상태를 모아 봅니다.",
   },
@@ -45,7 +49,7 @@ function AboutPage() {
         <span style={badgeStyle("brand")}>SJ-LAB Operations</span>
         <h2 style={heroTitleStyle}>흩어진 운영 지표를 한곳에 모은 관리자 페이지</h2>
         <p style={heroLeadStyle}>
-          서비스가 정상인지, 회원이 얼마나 활동하는지, 공개 API 가 얼마나 쓰이는지, 배치 수집이 잘 돌고 있는지를
+          서비스와 DB 가 정상인지, 회원이 얼마나 활동하는지, 공개 API 가 얼마나 쓰이는지, 배치 수집이 잘 돌고 있는지를
           매번 DB 와 여러 도구를 따로 열어 확인하던 불편을 없애기 위해 만들었습니다.
         </p>
       </section>

@@ -89,6 +89,11 @@ export function fetchVisits(days) {
   return get("/visits", days ? { days } : undefined);
 }
 
+// DB 상태판(2026-12-23). refresh 는 관리자만 먹는다(둘러보기는 서버가 담아 둔 값).
+export function fetchDb(refresh) {
+  return get("/db", refresh ? { refresh: "true" } : undefined);
+}
+
 export function fetchBatches(refresh) {
   return get("/batches", refresh ? { refresh: "true" } : undefined);
 }
