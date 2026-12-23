@@ -18,7 +18,7 @@ const WIDE_QUERY = "(min-width: 1100px)";
 const COLLAPSE_KEY = "sjAdminSidebarCollapsed";
 
 const GROUPS = [
-  { id: "monitor", label: "모니터링", pages: ["overview", "services", "db", "visits"] },
+  { id: "monitor", label: "모니터링", pages: ["overview", "services", "sites", "db", "visits"] },
   { id: "data", label: "운영 데이터", pages: ["members", "openapi", "batches", "data"] },
   // 2026-12-22: 쓰기가 있는 화면은 따로 묶는다(공지 올리기 · 내리기).
   { id: "manage", label: "운영 작업", pages: ["notices"] },
@@ -375,6 +375,15 @@ function PageIcon({ id }) {
         <rect x="3.5" y="4" width="17" height="6.5" rx="1.5" />
         <rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5" />
         <path d="M7.5 7.25h.01M7.5 16.75h.01" />
+      </Svg>
+    );
+  if (id === "sites")
+    // 운영 사이트 점검(2026-12-23): 브라우저 창 + 확인 표시
+    return (
+      <Svg>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+        <path d="M3.5 8.5h17" />
+        <path d="M9 14l2 2 4-4" />
       </Svg>
     );
   if (id === "db")
