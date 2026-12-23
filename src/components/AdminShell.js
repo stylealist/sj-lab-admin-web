@@ -18,7 +18,7 @@ const WIDE_QUERY = "(min-width: 1100px)";
 const COLLAPSE_KEY = "sjAdminSidebarCollapsed";
 
 const GROUPS = [
-  { id: "monitor", label: "모니터링", pages: ["overview", "services", "db", "visits"] },
+  { id: "monitor", label: "모니터링", pages: ["overview", "services", "integrations", "db", "visits"] },
   { id: "data", label: "운영 데이터", pages: ["members", "openapi", "batches", "facilities", "data"] },
   // 2026-12-22: 쓰기가 있는 화면은 따로 묶는다(공지 올리기 · 내리기).
   { id: "manage", label: "운영 작업", pages: ["notices"] },
@@ -215,13 +215,7 @@ function AdminShell({ pages, activePage, onSelectPage, username, isAdmin, isTour
 
       {!wide && drawerOpen && (
         <div style={overlayStyle} onClick={() => setDrawerOpen(false)} role="presentation">
-          <aside
-            style={drawerStyle}
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="관리 메뉴"
-          >
+          <aside style={drawerStyle} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="관리 메뉴">
             <div style={drawerHeadStyle}>
               {logo(false)}
               <button type="button" style={closeButtonStyle} onClick={() => setDrawerOpen(false)} aria-label="메뉴 닫기">
@@ -377,6 +371,14 @@ function PageIcon({ id }) {
         <path d="M7.5 7.25h.01M7.5 16.75h.01" />
       </Svg>
     );
+  if (id === "integrations")
+    // 외부 연동(2026-12-23): 두 고리가 이어진 모양(바깥 서비스와 잇는 것)
+    return (
+      <Svg>
+        <path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1.2 1.2" />
+        <path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1.2-1.2" />
+      </Svg>
+    );
   if (id === "db")
     // DB 상태(2026-12-23): 배치 상태가 원통 모양이라 계기판으로 가른다.
     return (
@@ -449,7 +451,12 @@ function PageIcon({ id }) {
 function ShieldIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-      <path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6L12 3z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path
+        d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6L12 3z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
       <path d="M9 12.2l2.1 2.1 4.2-4.4" stroke="#c7d2fe" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

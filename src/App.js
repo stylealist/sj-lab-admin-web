@@ -7,6 +7,7 @@ import {
   fetchSites,
   fetchDeploys,
   fetchFacilityRepairs,
+  fetchIntegrations,
   fetchEstateCalendar,
   fetchMe,
   fetchMembers,
@@ -26,6 +27,7 @@ import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
 import DataPanel from "./components/DataPanel";
 import DbPanel from "./components/DbPanel";
+import IntegrationsPanel from "./components/IntegrationsPanel";
 import FacilityRepairPanel from "./components/FacilityRepairPanel";
 import VisitsPanel from "./components/VisitsPanel";
 import NoticesPanel from "./components/NoticesPanel";
@@ -36,6 +38,7 @@ import { colors } from "./theme";
 const PAGES = [
   { id: "overview", label: "대시보드", kind: "feature" },
   { id: "services", label: "서비스 상태", kind: "feature" },
+  { id: "integrations", label: "외부 연동", kind: "feature" },
   { id: "db", label: "DB 상태", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
   { id: "openapi", label: "API 관리", kind: "feature" },
@@ -80,6 +83,7 @@ function App() {
   const [db, setDb] = useState({ data: null, loading: false, error: "" });
   const [sites, setSites] = useState({ data: null, loading: false, error: "" });
   const [deploys, setDeploys] = useState({ data: null, loading: false, error: "" });
+  const [integrations, setIntegrations] = useState({ data: null, loading: false, error: "" });
   const [facilities, setFacilities] = useState({ data: null, loading: false, error: "" });
   const [calendar, setCalendar] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
@@ -243,6 +247,16 @@ function App() {
     }
   }, []);
 
+  const loadIntegrations = useCallback(async (refresh) => {
+    setIntegrations((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchIntegrations(refresh);
+      setIntegrations({ data, loading: false, error: "" });
+    } catch (err) {
+      setIntegrations((prev) => ({ ...prev, loading: false, error: err.message || "외부 연동 상태를 받지 못했습니다." }));
+    }
+  }, []);
+
   const loadDb = useCallback(async (refresh) => {
     setDb((prev) => ({ ...prev, loading: true, error: "" }));
     try {
@@ -314,6 +328,7 @@ function App() {
     if (!db.data && !db.loading) loadDb(false);
     if (!sites.data && !sites.loading) loadSites(false);
     if (!deploys.data && !deploys.loading) loadDeploys(false);
+    if (!integrations.data && !integrations.loading) loadIntegrations(false);
     if (!facilities.data && !facilities.loading) loadFacilities(false);
     if (!calendar.data && !calendar.loading) loadCalendar(false);
     if (!dataTables.data && !dataTables.loading) loadDataTables();
@@ -333,6 +348,8 @@ function App() {
       if (!services.data && !services.loading && !services.error) loadServices(false);
       if (!deploys.data && !deploys.loading && !deploys.error) loadDeploys(false);
       if (!sites.data && !sites.loading && !sites.error) loadSites(false);
+    } else if (activePage === "integrations" && !integrations.data && !integrations.loading && !integrations.error) {
+      loadIntegrations(false);
     } else if (activePage === "members" && !members.data && !members.loading && !members.error) {
       loadMembers();
     } else if (activePage === "openapi" && !openApi.data && !openApi.loading && !openApi.error) {
@@ -376,6 +393,9 @@ function App() {
     deploys.data,
     deploys.loading,
     deploys.error,
+    integrations.data,
+    integrations.loading,
+    integrations.error,
     facilities.data,
     facilities.loading,
     calendar.data,
@@ -399,6 +419,7 @@ function App() {
     loadDb,
     loadSites,
     loadDeploys,
+    loadIntegrations,
     loadFacilities,
     loadCalendar,
   ]);
@@ -413,10 +434,7 @@ function App() {
     loadVisits(nextDays);
   };
 
-  const visiblePages =
-    authState.phase === "granted"
-      ? PAGES
-      : PAGES.filter((p) => p.kind === "info");
+  const visiblePages = authState.phase === "granted" ? PAGES : PAGES.filter((p) => p.kind === "info");
 
   const isInfoPage = activePage === "about" || activePage === "contact";
 
@@ -431,123 +449,116 @@ function App() {
       onLogout={handleLogout}
       hubUrl={hubUrl}
     >
-        {isInfoPage ? (
-          activePage === "about" ? <AboutPage /> : <ContactPage />
-        ) : authState.phase === "loading" ? (
-          <div style={loadingBoxStyle}>관리자 권한을 확인하는 중입니다...</div>
-        ) : authState.phase === "denied" ? (
-          <AccessDenied
-            username={authState.username}
-            errorMessage={authState.message}
-            hubUrl={hubUrl}
-            onLogout={handleLogout}
-            onRetry={checkAccess}
-          />
-        ) : authState.phase === "error" ? (
-          <div style={errorPanelStyle}>
-            <div style={errorTitleStyle}>관리자 서버에 연결하지 못했습니다</div>
-            <p style={errorDescStyle}>{authState.message}</p>
-            <div style={errorActionsStyle}>
-              <button type="button" style={retryBtnStyle} onClick={checkAccess}>
-                다시 시도
-              </button>
-              <a href={hubUrl} style={hubBackLinkStyle}>
-                허브로 돌아가기
-              </a>
-            </div>
-          </div>
+      {isInfoPage ? (
+        activePage === "about" ? (
+          <AboutPage />
         ) : (
-          <>
-            {authState.viewMode === "tour" && <TourBanner />}
-            {activePage === "overview" ? (
-              <OverviewPanel
-                data={overview.data}
-                loading={overview.loading}
-                error={overview.error}
-                onRefresh={loadOverview}
-                onNavigate={setActivePage}
-              />
-            ) : activePage === "services" ? (
-              <ServicesPanel
-                services={services}
-                deploys={deploys}
-                sites={sites}
-                onRefresh={(refresh) => {
-                  loadServices(refresh);
-                  loadDeploys(refresh);
-                  loadSites(refresh);
-                }}
-              />
-            ) : activePage === "members" ? (
-              <MembersPanel
-                data={members.data}
-                loading={members.loading}
-                error={members.error}
-                onRefresh={loadMembers}
-              />
-            ) : activePage === "openapi" ? (
-              <OpenApiPanel
-                data={openApi.data}
-                days={openApiDays}
-                onChangeDays={handleChangeOpenApiDays}
-                loading={openApi.loading}
-                error={openApi.error}
-                onRefresh={() => loadOpenApi(openApiDays)}
-                isTour={authState.viewMode === "tour"}
-              />
-            ) : activePage === "visits" ? (
-              <VisitsPanel
-                data={visits.data}
-                days={visitDays}
-                onChangeDays={handleChangeVisitDays}
-                loading={visits.loading}
-                error={visits.error}
-                onRefresh={() => loadVisits(visitDays)}
-                isTour={authState.viewMode === "tour"}
-              />
-            ) : activePage === "notices" ? (
-              <NoticesPanel
-                data={notices.data}
-                loading={notices.loading}
-                error={notices.error}
-                onRefresh={loadNotices}
-                isTour={authState.viewMode === "tour"}
-              />
-            ) : activePage === "facilities" ? (
-              <FacilityRepairPanel data={facilities.data} loading={facilities.loading} error={facilities.error} onRefresh={loadFacilities} />
-            ) : activePage === "db" ? (
-              <DbPanel data={db.data} loading={db.loading} error={db.error} onRefresh={loadDb} />
-            ) : activePage === "data" ? (
-              <DataPanel
-                tables={dataTables.data}
-                rows={dataRows.data}
-                loading={dataTables.loading || dataRows.loading}
-                error={dataTables.error || dataRows.error}
-                onSelectTable={() => {}}
-                onSearch={loadDataRows}
-                preset={dataPreset}
-              />
-            ) : (
-              <BatchesPanel
-                data={batches.data}
-                loading={batches.loading}
-                error={batches.error}
-                onRefresh={loadBatches}
-                calendar={calendar}
-                onRefreshCalendar={loadCalendar}
-                canOpenRows={(key) =>
-                  Boolean(dataTables.data && (dataTables.data.items || []).some((t) => t.table_name === `estate.${key}`))
-                }
-                onOpenRows={(key, ym) => {
-                  // ym = "2025-03" → 데이터 관리 탭을 그 표 · 그 달 · 전국으로 연다.
-                  const [year, month] = ym.split("-");
-                  setDataPreset({ table: `estate.${key}`, year: Number(year), month: Number(month), nonce: Date.now() });
-                  setActivePage("data");
-                }}
-              />
-            )}
-          </>
-        )}
+          <ContactPage />
+        )
+      ) : authState.phase === "loading" ? (
+        <div style={loadingBoxStyle}>관리자 권한을 확인하는 중입니다...</div>
+      ) : authState.phase === "denied" ? (
+        <AccessDenied username={authState.username} errorMessage={authState.message} hubUrl={hubUrl} onLogout={handleLogout} onRetry={checkAccess} />
+      ) : authState.phase === "error" ? (
+        <div style={errorPanelStyle}>
+          <div style={errorTitleStyle}>관리자 서버에 연결하지 못했습니다</div>
+          <p style={errorDescStyle}>{authState.message}</p>
+          <div style={errorActionsStyle}>
+            <button type="button" style={retryBtnStyle} onClick={checkAccess}>
+              다시 시도
+            </button>
+            <a href={hubUrl} style={hubBackLinkStyle}>
+              허브로 돌아가기
+            </a>
+          </div>
+        </div>
+      ) : (
+        <>
+          {authState.viewMode === "tour" && <TourBanner />}
+          {activePage === "overview" ? (
+            <OverviewPanel
+              data={overview.data}
+              loading={overview.loading}
+              error={overview.error}
+              onRefresh={loadOverview}
+              onNavigate={setActivePage}
+            />
+          ) : activePage === "services" ? (
+            <ServicesPanel
+              services={services}
+              deploys={deploys}
+              sites={sites}
+              onRefresh={(refresh) => {
+                loadServices(refresh);
+                loadDeploys(refresh);
+                loadSites(refresh);
+              }}
+            />
+          ) : activePage === "integrations" ? (
+            <IntegrationsPanel data={integrations.data} loading={integrations.loading} error={integrations.error} onRefresh={loadIntegrations} />
+          ) : activePage === "members" ? (
+            <MembersPanel data={members.data} loading={members.loading} error={members.error} onRefresh={loadMembers} />
+          ) : activePage === "openapi" ? (
+            <OpenApiPanel
+              data={openApi.data}
+              days={openApiDays}
+              onChangeDays={handleChangeOpenApiDays}
+              loading={openApi.loading}
+              error={openApi.error}
+              onRefresh={() => loadOpenApi(openApiDays)}
+              isTour={authState.viewMode === "tour"}
+            />
+          ) : activePage === "visits" ? (
+            <VisitsPanel
+              data={visits.data}
+              days={visitDays}
+              onChangeDays={handleChangeVisitDays}
+              loading={visits.loading}
+              error={visits.error}
+              onRefresh={() => loadVisits(visitDays)}
+              isTour={authState.viewMode === "tour"}
+            />
+          ) : activePage === "notices" ? (
+            <NoticesPanel
+              data={notices.data}
+              loading={notices.loading}
+              error={notices.error}
+              onRefresh={loadNotices}
+              isTour={authState.viewMode === "tour"}
+            />
+          ) : activePage === "facilities" ? (
+            <FacilityRepairPanel data={facilities.data} loading={facilities.loading} error={facilities.error} onRefresh={loadFacilities} />
+          ) : activePage === "db" ? (
+            <DbPanel data={db.data} loading={db.loading} error={db.error} onRefresh={loadDb} />
+          ) : activePage === "data" ? (
+            <DataPanel
+              tables={dataTables.data}
+              rows={dataRows.data}
+              loading={dataTables.loading || dataRows.loading}
+              error={dataTables.error || dataRows.error}
+              onSelectTable={() => {}}
+              onSearch={loadDataRows}
+              preset={dataPreset}
+            />
+          ) : (
+            <BatchesPanel
+              data={batches.data}
+              loading={batches.loading}
+              error={batches.error}
+              onRefresh={loadBatches}
+              calendar={calendar}
+              onRefreshCalendar={loadCalendar}
+              canOpenRows={(key) => Boolean(dataTables.data && (dataTables.data.items || []).some((t) => t.table_name === `estate.${key}`))}
+              onOpenRows={(key, ym) => {
+                // ym = "2025-03" → 데이터 관리 탭을 그 표 · 그 달 · 전국으로 연다.
+                const [year, month] = ym.split("-");
+                setDataPreset({ table: `estate.${key}`, year: Number(year), month: Number(month), nonce: Date.now() });
+                setActivePage("data");
+              }}
+            />
+          )}
+        </>
+      )}
     </AdminShell>
   );
 }

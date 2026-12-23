@@ -49,10 +49,7 @@ async function request(method, path, params, body) {
   }
   if (!response.ok) {
     const detail = data && data.detail;
-    const message =
-      (detail && detail.message) ||
-      (typeof detail === "string" ? detail : "") ||
-      "요청에 실패했습니다 (HTTP " + response.status + ")";
+    const message = (detail && detail.message) || (typeof detail === "string" ? detail : "") || "요청에 실패했습니다 (HTTP " + response.status + ")";
     const error = new Error(message);
     error.status = response.status;
     error.code = (detail && detail.code) || "";
@@ -108,6 +105,11 @@ export function fetchDeploys(refresh) {
 /** 운영 사이트 점검(2026-12-23): 다섯 정적 사이트의 첫 화면 · 스크립트 · 배포 시각 · 인증서 */
 export function fetchSites(refresh) {
   return get("/sites", refresh ? { refresh: "true" } : undefined);
+}
+
+/** 외부 연동 상태(2026-12-23): TMAP · 카카오 · 공공데이터포털 · QFieldCloud 호출 결과와 오늘 쓴 양 */
+export function fetchIntegrations(refresh) {
+  return get("/integrations", refresh ? { refresh: "true" } : undefined);
 }
 
 export function fetchDb(refresh) {
