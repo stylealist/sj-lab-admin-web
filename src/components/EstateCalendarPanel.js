@@ -8,6 +8,9 @@ import { PageHeader, StatTile } from "./ui";
  * 실거래 수집 달력(2026-12-23, 관리자 후보 5번).
  * GET /admin/estate-calendar 한 번으로 그린다. 실거래 표 여덟 개를 거래 연월마다 센 값으로 빠진 달 · 적게 들어온 달 ·
  * 멈춘 수집을 본다. 서버는 기다리지 않고 마지막으로 센 값을 주므로, 세는 중이면 20초마다 다시 묻는다.
+ * 2026-12-23 부터 따로 된 탭이 아니라 "수집 현황" 탭(BatchesPanel) 아래쪽 칸이다(embedded). 배치 적재 현황과 같은
+ * 표를 "얼마나 · 언제" 와 "달마다 빠짐없이" 로 나눠 보던 것이라 한 곳에 둔다. 달력 칸을 고르면 데이터 관리 탭을
+ * 그 표 · 그 달로 여는 버튼이 나온다(onOpenRows, 데이터 관리에 그 표가 있을 때만).
  */
 const TYPES = ["아파트", "오피스텔", "연립다세대", "단독다가구"];
 const DEALS = ["매매", "전월세"];
@@ -28,7 +31,7 @@ const STATUS_TEXT = {
   EMPTY: "자료 없음",
 };
 
-function EstateCalendarPanel({ data, loading, error, onRefresh }) {
+function EstateCalendarPanel({ data, loading, error, onRefresh, embedded, canOpenRows, onOpenRows }) {
   const isPhone = useIsPhone();
   const ready = data && data.ready;
   const s = (data && data.summary) || {};
@@ -53,16 +56,31 @@ function EstateCalendarPanel({ data, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <PageHeader
-        title="수집 달력"
-        description="국토교통부 실거래 표 여덟 개를 거래 연월마다 세어 빠진 달 · 적게 들어온 달 · 멈춘 수집을 찾습니다. 전 기간은 일주일에 한 번, 최근 두 해는 3시간마다 뒤에서 다시 셉니다."
-        meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
-        actions={
+      {embedded ? (
+        <div style={embedHeadStyle}>
+          <div style={{ minWidth: 0 }}>
+            <h3 style={embedTitleStyle}>실거래 수집 달력</h3>
+            <p style={embedDescStyle}>
+              국토교통부 실거래 표 여덟 개를 거래 연월마다 세어 빠진 달 · 적게 들어온 달 · 멈춘 수집을 찾습니다. 전 기간은 일주일에 한 번, 최근 두
+              해는 3시간마다 뒤에서 다시 셉니다.{data && data.checked_at ? ` 기준 시각 ${data.checked_at}.` : ""}
+            </p>
+          </div>
           <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
             {loading ? "조회 중..." : "↻ 최근 두 해 다시 세기"}
           </button>
-        }
-      />
+        </div>
+      ) : (
+        <PageHeader
+          title="수집 달력"
+          description="국토교통부 실거래 표 여덟 개를 거래 연월마다 세어 빠진 달 · 적게 들어온 달 · 멈춘 수집을 찾습니다. 전 기간은 일주일에 한 번, 최근 두 해는 3시간마다 뒤에서 다시 셉니다."
+          meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
+          actions={
+            <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
+              {loading ? "조회 중..." : "↻ 최근 두 해 다시 세기"}
+            </button>
+          }
+        />
+      )}
 
       {error && <div style={dangerRowStyle}>{error}</div>}
       {!data && loading && <div style={noteBoxStyle}>수집 달력을 읽는 중입니다...</div>}
@@ -148,7 +166,11 @@ function EstateCalendarPanel({ data, loading, error, onRefresh }) {
                 </span>
               </div>
               <Picker tables={tables} current={current} onPick={setSelected} />
-              <Calendar t={current} isPhone={isPhone} />
+              <Calendar
+                t={current}
+                isPhone={isPhone}
+                onOpenRows={onOpenRows && (!canOpenRows || canOpenRows(current.key)) ? (month) => onOpenRows(current.key, month) : null}
+              />
             </section>
           )}
         </>
@@ -291,7 +313,7 @@ function compact(n) {
   return formatNumber(n);
 }
 
-function Calendar({ t, isPhone }) {
+function Calendar({ t, isPhone, onOpenRows }) {
   const [hover, setHover] = useState(null);
   useEffect(() => setHover(null), [t.key]);
   if (t.status !== "OK") {
@@ -321,6 +343,11 @@ function Calendar({ t, isPhone }) {
             {cur.flag !== "OK" && ` · ${FLAG[cur.flag].text}`}
             {cur.flag === "LOW" && cur.usual != null && ` (보통 ${formatNumber(cur.usual)}건)`}
             {cur.flag === "OPEN" && ` (${FLAG.OPEN.note})`}
+            {onOpenRows && cur.count > 0 && (
+              <button type="button" style={openRowsStyle} onClick={() => onOpenRows(cur.month)}>
+                이 달 거래 보기 →
+              </button>
+            )}
           </span>
         ) : (
           <span>{isPhone ? "칸을 누르면 그 달 건수가 보입니다" : "칸에 손을 대면 그 달 건수가 보입니다"}</span>
@@ -472,7 +499,22 @@ const segStyle = (active) => ({
   fontFamily: "inherit",
 });
 
-const detailStyle = { fontSize: "0.8rem", color: colors.textFaint, minHeight: "1.3em" };
+const detailStyle = { fontSize: "0.8rem", color: colors.textFaint, minHeight: "1.9em", display: "flex", alignItems: "center" };
+const openRowsStyle = {
+  marginLeft: "0.6rem",
+  padding: "0.2rem 0.55rem",
+  borderRadius: "7px",
+  border: `1px solid ${colors.brandLine}`,
+  background: colors.brandSoft,
+  color: colors.text,
+  fontSize: "0.76rem",
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+const embedHeadStyle = { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.6rem 1rem" };
+const embedTitleStyle = { ...sectionTitle, fontSize: "1.08rem", margin: 0 };
+const embedDescStyle = { margin: "0.3rem 0 0", fontSize: "0.82rem", color: colors.textSoft, lineHeight: 1.55, maxWidth: "62rem" };
 const gridWrapStyle = { width: "100%", overflowX: "auto" };
 const gridStyle = (isPhone) => ({
   display: "grid",

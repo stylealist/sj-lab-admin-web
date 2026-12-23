@@ -12,7 +12,7 @@ const DOMAIN_FILTERS = ["전체", "부동산", "지도 · 주변시설", "현장
  * 연도 · 월 · 시군구 코드로 좁힌다(2026-12-22). 아래 쪽 번호로 원하는 쪽에 바로 간다.
  * 이름 · 주소 가리기는 서버가 한다.
  */
-function DataPanel({ tables, rows, loading, error, onSelectTable, onSearch }) {
+function DataPanel({ tables, rows, loading, error, onSelectTable, onSearch, preset }) {
   const isPhone = useIsPhone();
   const [domain, setDomain] = useState("전체");
   const [tableName, setTableName] = useState("");
@@ -32,6 +32,7 @@ function DataPanel({ tables, rows, loading, error, onSelectTable, onSearch }) {
   const selected = items.find((item) => item.table_name === tableName) || null;
 
   useEffect(() => {
+    if (preset) return; // 달력에서 왔으면 첫 표를 고르지 않는다(아래 효과가 그 표를 연다).
     if (!tableName && filtered.length > 0) {
       const first = filtered.find((item) => item.accessible) || filtered[0];
       chooseTable(first);
@@ -40,14 +41,25 @@ function DataPanel({ tables, rows, loading, error, onSelectTable, onSearch }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tables]);
 
-  function chooseTable(item) {
+  // 수집 현황의 달력에서 "이 달 거래 보기" 를 누르고 왔다(2026-12-23). 그 표 · 그 달 · 전국으로 바로 연다.
+  useEffect(() => {
+    if (!preset || !items.length) return;
+    const item = items.find((x) => x.table_name === preset.table);
+    if (!item) return;
+    setDomain("전체");
+    chooseTable(item, { year: String(preset.year), month: String(preset.month) });
+    // preset 이 바뀔 때(nonce)만 연다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset && preset.nonce, items.length]);
+
+  function chooseTable(item, period) {
     if (!item) return;
     setTableName(item.table_name);
     setQuery("");
     setMissingCoord(false);
     setPage(1);
-    const nextYear = item.latest_year ? String(item.latest_year) : "";
-    const nextMonth = item.latest_month ? String(item.latest_month) : "";
+    const nextYear = period ? period.year : item.latest_year ? String(item.latest_year) : "";
+    const nextMonth = period ? period.month : item.latest_month ? String(item.latest_month) : "";
     setYear(nextYear);
     setMonth(nextMonth);
     setSggCd("");

@@ -3,13 +3,17 @@ import { formatCompactNumber, formatNumber } from "../api";
 import { badgeStyle, card, chip, chipOn, colors, ghostButton, hint, label, sectionTitle } from "../theme";
 import useIsPhone from "../useIsPhone";
 import { PageHeader } from "./ui";
+import EstateCalendarPanel from "./EstateCalendarPanel";
 
 const DOMAIN_FILTERS = ["전체", "부동산", "지도 · 주변시설", "현장 시설물"];
 
 /**
- * 배치 적재 현황 — 수집 표별 행 수(대용량은 추정치), 최근 적재 시각, 정상/빈 표/권한없음 상태.
+ * 수집 현황 — 수집 표별 행 수(대용량은 추정치), 최근 적재 시각, 정상/빈 표/권한없음 상태.
+ * 2026-12-23 부터 아래에 실거래 수집 달력이 함께 선다(전에는 "배치 상태" · "수집 달력" 두 탭이었다 — 사용자 지적
+ * "겹치는 거 아니야?"). 둘은 같은 수집 표를 위에서는 "몇 건 · 언제 마지막으로", 아래에서는 "달마다 빠짐없이" 로 본다.
+ * 두 API(/admin/batches · /admin/estate-calendar)는 따로 불러 한쪽이 느려도 다른 쪽은 먼저 그린다.
  */
-function BatchesPanel({ data, loading, error, onRefresh }) {
+function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCalendar, canOpenRows, onOpenRows }) {
   const isPhone = useIsPhone();
   const [domain, setDomain] = useState("전체");
 
@@ -32,8 +36,8 @@ function BatchesPanel({ data, loading, error, onRefresh }) {
   return (
     <div style={wrapStyle}>
       <PageHeader
-        title="배치 적재 현황"
-        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태입니다(60초 캐시)."
+        title="수집 현황"
+        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태(60초 캐시)와, 아래에 실거래 표의 달마다 들어온 건수(수집 달력)를 봅니다."
         meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
         actions={
           <>
@@ -117,6 +121,20 @@ function BatchesPanel({ data, loading, error, onRefresh }) {
           </div>
         </>
       )}
+
+      {calendar && (
+        <div style={calendarBlockStyle}>
+          <EstateCalendarPanel
+            embedded
+            data={calendar.data}
+            loading={calendar.loading}
+            error={calendar.error}
+            onRefresh={onRefreshCalendar}
+            canOpenRows={canOpenRows}
+            onOpenRows={onOpenRows}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -133,6 +151,8 @@ function KpiCard({ title, value, accent }) {
 export default BatchesPanel;
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
+// 달력은 위 표와 다른 주제라 선 하나로 나눈다.
+const calendarBlockStyle = { borderTop: `1px solid ${colors.line}`, paddingTop: "1.35rem", marginTop: "0.4rem" };
 
 const kpiGridStyle = (isPhone) => ({
   display: "grid",

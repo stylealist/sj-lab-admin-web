@@ -100,6 +100,11 @@ export function fetchFacilityRepairs(refresh) {
   return get("/facility-repairs", refresh ? { refresh: "true" } : undefined);
 }
 
+/** 배포 · 가동(2026-12-23): 서비스마다 지금 떠 있는 판 · 가동 시간 · 재시작 · 마지막 종료 이유 · 메모리 */
+export function fetchDeploys(refresh) {
+  return get("/deploys", refresh ? { refresh: "true" } : undefined);
+}
+
 /** 운영 사이트 점검(2026-12-23): 다섯 정적 사이트의 첫 화면 · 스크립트 · 배포 시각 · 인증서 */
 export function fetchSites(refresh) {
   return get("/sites", refresh ? { refresh: "true" } : undefined);

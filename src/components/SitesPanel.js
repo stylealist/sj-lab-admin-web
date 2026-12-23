@@ -10,6 +10,9 @@ import { PageHeader, StatTile } from "./ui";
  * GET /admin/sites 한 번으로 그린다. 서버가 다섯 정적 사이트의 첫 화면을 받아 표식 · 스크립트 파일 ·
  * 마지막 배포 시각 · https 인증서를 본다(판단은 sj-lab/scripts/check-prod-sites.ps1 과 같다).
  * 공개 주소만 다루므로 둘러보기도 같은 화면이다.
+ * 2026-12-23 부터 따로 된 탭이 아니라 "서비스 상태" 탭(ServicesPanel) 아래쪽 칸이다(embedded). 둘 다 "지금 살아 있나 ·
+ * 응답 몇 ms · 언제 배포됐나" 를 보는 화면이라 한 곳에 둔다(사용자 지적 "서비스상태랑 사이트점검도 겹치는거 아니야?").
+ * embedded 면 경고 목록 · 새로 고침 버튼을 그리지 않는다 — 경고는 위쪽 목록에 함께 모이고 버튼은 위쪽 하나가 셋을 다시 부른다.
  */
 const STATUS = {
   OK: { text: "정상", tone: "ok" },
@@ -21,7 +24,7 @@ const STATUS = {
   UNREACHABLE: { text: "응답 없음", tone: "danger" },
 };
 
-function SitesPanel({ data, loading, error, onRefresh }) {
+function SitesPanel({ data, loading, error, onRefresh, embedded }) {
   const isPhone = useIsPhone();
   const items = (data && data.items) || [];
   const alerts = (data && data.alerts) || [];
@@ -31,23 +34,33 @@ function SitesPanel({ data, loading, error, onRefresh }) {
 
   return (
     <div style={wrapStyle}>
-      <PageHeader
-        title="운영 사이트 점검"
-        description="다섯 사이트의 첫 화면을 받아 제 화면이 뜨는지, 스크립트 파일이 있는지, 언제 배포됐는지 봅니다. 5분마다 뒤에서 다시 점검합니다."
-        meta={data && data.checked_at ? `점검 시각 ${data.checked_at}` : null}
-        actions={
-          <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
-            {loading ? "점검 중..." : "↻ 지금 다시 점검"}
-          </button>
-        }
-      />
+      {embedded ? (
+        <div>
+          <h3 style={embedTitleStyle}>운영 사이트(화면)</h3>
+          <p style={embedDescStyle}>
+            다섯 사이트의 첫 화면을 받아 제 화면이 뜨는지, 스크립트 파일이 있는지, 언제 배포됐는지 봅니다. 5분마다 뒤에서 다시 점검합니다.
+            {data && data.checked_at ? ` 점검 시각 ${data.checked_at}.` : ""}
+          </p>
+        </div>
+      ) : (
+        <PageHeader
+          title="운영 사이트 점검"
+          description="다섯 사이트의 첫 화면을 받아 제 화면이 뜨는지, 스크립트 파일이 있는지, 언제 배포됐는지 봅니다. 5분마다 뒤에서 다시 점검합니다."
+          meta={data && data.checked_at ? `점검 시각 ${data.checked_at}` : null}
+          actions={
+            <button type="button" style={ghostButton} onClick={() => onRefresh(true)} disabled={loading}>
+              {loading ? "점검 중..." : "↻ 지금 다시 점검"}
+            </button>
+          }
+        />
+      )}
 
       {error && <div style={errorBoxStyle}>{error}</div>}
       {!data && loading && <div style={loadingBoxStyle}>다섯 사이트를 점검하는 중입니다...</div>}
 
       {data && (
         <>
-          <AlertList alerts={alerts} />
+          {!embedded && <AlertList alerts={alerts} />}
 
           <div style={tileGridStyle(isPhone)}>
             <StatTile
@@ -67,14 +80,20 @@ function SitesPanel({ data, loading, error, onRefresh }) {
             <StatTile
               label="마지막 배포"
               value={summary.latest_deploy_at ? shortTime(summary.latest_deploy_at) : "-"}
-              sub={summary.latest_deploy_at ? `${relativeTime(summary.latest_deploy_at, data.checked_at)} · 파일 수정 시각 기준` : "웹서버가 시각을 주지 않았습니다"}
+              sub={
+                summary.latest_deploy_at
+                  ? `${relativeTime(summary.latest_deploy_at, data.checked_at)} · 파일 수정 시각 기준`
+                  : "웹서버가 시각을 주지 않았습니다"
+              }
               tone="accent"
             />
             <StatTile
               label="https 인증서"
               value={summary.cert_days_left == null ? "-" : formatNumber(summary.cert_days_left)}
               unit={summary.cert_days_left == null ? null : "일 남음"}
-              sub={summary.cert_expires_at ? `${summary.cert_expires_at.slice(0, 10)} 만료 · 21일 아래면 주의` : "https 가 아니라 확인하지 않았습니다"}
+              sub={
+                summary.cert_expires_at ? `${summary.cert_expires_at.slice(0, 10)} 만료 · 21일 아래면 주의` : "https 가 아니라 확인하지 않았습니다"
+              }
               tone={certTone}
             />
           </div>
@@ -86,9 +105,9 @@ function SitesPanel({ data, loading, error, onRefresh }) {
           </div>
 
           <div style={noteBoxStyle}>
-            하위 사이트(지도 · API 센터 · 임장 노트 · 관리자)는 웹서버에서 허브와 한 폴더를 나눠 씁니다. 허브 배포가 하위 폴더를
-            지우면 404 가 아니라 허브 화면이 200 으로 와서 겉으로는 멀쩡해 보입니다. 그래서 상태 코드가 아니라 사이트마다 정해 둔
-            표식으로 판단합니다. 사이트가 지워졌으면 카드에 적힌 Jenkins 잡을 다시 실행하면 돌아옵니다.
+            하위 사이트(지도 · API 센터 · 임장 노트 · 관리자)는 웹서버에서 허브와 한 폴더를 나눠 씁니다. 허브 배포가 하위 폴더를 지우면 404 가 아니라
+            허브 화면이 200 으로 와서 겉으로는 멀쩡해 보입니다. 그래서 상태 코드가 아니라 사이트마다 정해 둔 표식으로 판단합니다. 사이트가 지워졌으면
+            카드에 적힌 Jenkins 잡을 다시 실행하면 돌아옵니다.
           </div>
         </>
       )}
@@ -173,7 +192,12 @@ function Fact({ name, value, tone }) {
   return (
     <div style={factStyle}>
       <dt style={factNameStyle}>{name}</dt>
-      <dd style={{ ...factValueStyle, color: tone === "danger" ? colors.danger : tone === "warn" ? colors.warn : tone === "ok" ? colors.ok : colors.text }}>
+      <dd
+        style={{
+          ...factValueStyle,
+          color: tone === "danger" ? colors.danger : tone === "warn" ? colors.warn : tone === "ok" ? colors.ok : colors.text,
+        }}
+      >
         {value}
       </dd>
     </div>
@@ -198,6 +222,9 @@ function relativeTime(at, now) {
 }
 
 export default SitesPanel;
+
+const embedTitleStyle = { ...sectionTitle, fontSize: "1.08rem", margin: 0 };
+const embedDescStyle = { margin: "0.3rem 0 0", fontSize: "0.82rem", color: colors.textSoft, lineHeight: 1.55, maxWidth: "62rem" };
 
 const wrapStyle = { display: "flex", flexDirection: "column", gap: "1.15rem" };
 

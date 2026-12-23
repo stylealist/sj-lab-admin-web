@@ -5,6 +5,7 @@ import {
   fetchDataTables,
   fetchDb,
   fetchSites,
+  fetchDeploys,
   fetchFacilityRepairs,
   fetchEstateCalendar,
   fetchMe,
@@ -25,9 +26,7 @@ import OpenApiPanel from "./components/OpenApiPanel";
 import BatchesPanel from "./components/BatchesPanel";
 import DataPanel from "./components/DataPanel";
 import DbPanel from "./components/DbPanel";
-import SitesPanel from "./components/SitesPanel";
 import FacilityRepairPanel from "./components/FacilityRepairPanel";
-import EstateCalendarPanel from "./components/EstateCalendarPanel";
 import VisitsPanel from "./components/VisitsPanel";
 import NoticesPanel from "./components/NoticesPanel";
 import AboutPage from "./components/AboutPage";
@@ -38,12 +37,10 @@ const PAGES = [
   { id: "overview", label: "대시보드", kind: "feature" },
   { id: "services", label: "서비스 상태", kind: "feature" },
   { id: "db", label: "DB 상태", kind: "feature" },
-  { id: "sites", label: "사이트 점검", kind: "feature" },
   { id: "members", label: "회원 현황", kind: "feature" },
   { id: "openapi", label: "API 관리", kind: "feature" },
   { id: "visits", label: "접속 현황", kind: "feature" },
-  { id: "batches", label: "배치 상태", kind: "feature" },
-  { id: "calendar", label: "수집 달력", kind: "feature" },
+  { id: "batches", label: "수집 현황", kind: "feature" },
   { id: "facilities", label: "시설물 보수", kind: "feature" },
   { id: "data", label: "데이터 관리", kind: "feature" },
   { id: "notices", label: "공지", kind: "feature" },
@@ -82,6 +79,7 @@ function App() {
   const [batches, setBatches] = useState({ data: null, loading: false, error: "" });
   const [db, setDb] = useState({ data: null, loading: false, error: "" });
   const [sites, setSites] = useState({ data: null, loading: false, error: "" });
+  const [deploys, setDeploys] = useState({ data: null, loading: false, error: "" });
   const [facilities, setFacilities] = useState({ data: null, loading: false, error: "" });
   const [calendar, setCalendar] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
@@ -89,6 +87,8 @@ function App() {
   const [notices, setNotices] = useState({ data: null, loading: false, error: "" });
   const [dataTables, setDataTables] = useState({ data: null, loading: false, error: "" });
   const [dataRows, setDataRows] = useState({ data: null, loading: false, error: "" });
+  // 수집 현황의 달력 칸에서 "이 달 줄 보기" 를 누르면 데이터 관리를 그 표 · 그 달로 연다(2026-12-23).
+  const [dataPreset, setDataPreset] = useState(null);
 
   const handleLogout = useCallback(() => {
     if (window.SjLabAuth) {
@@ -223,6 +223,16 @@ function App() {
     }
   }, []);
 
+  const loadDeploys = useCallback(async (refresh) => {
+    setDeploys((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const data = await fetchDeploys(refresh);
+      setDeploys({ data, loading: false, error: "" });
+    } catch (err) {
+      setDeploys((prev) => ({ ...prev, loading: false, error: err.message || "배포 · 가동 현황을 받지 못했습니다." }));
+    }
+  }, []);
+
   const loadSites = useCallback(async (refresh) => {
     setSites((prev) => ({ ...prev, loading: true, error: "" }));
     try {
@@ -303,6 +313,7 @@ function App() {
     if (!batches.data && !batches.loading) loadBatches(false);
     if (!db.data && !db.loading) loadDb(false);
     if (!sites.data && !sites.loading) loadSites(false);
+    if (!deploys.data && !deploys.loading) loadDeploys(false);
     if (!facilities.data && !facilities.loading) loadFacilities(false);
     if (!calendar.data && !calendar.loading) loadCalendar(false);
     if (!dataTables.data && !dataTables.loading) loadDataTables();
@@ -317,20 +328,21 @@ function App() {
     if (authState.phase !== "granted") return;
     if (activePage === "overview" && !overview.data && !overview.loading && !overview.error) {
       loadOverview(false);
-    } else if (activePage === "services" && !services.data && !services.loading && !services.error) {
-      loadServices(false);
+    } else if (activePage === "services") {
+      // 서비스 상태 탭은 응답 점검과 배포 · 가동 두 API 를 함께 쓴다(2026-12-23 두 탭을 합침).
+      if (!services.data && !services.loading && !services.error) loadServices(false);
+      if (!deploys.data && !deploys.loading && !deploys.error) loadDeploys(false);
+      if (!sites.data && !sites.loading && !sites.error) loadSites(false);
     } else if (activePage === "members" && !members.data && !members.loading && !members.error) {
       loadMembers();
     } else if (activePage === "openapi" && !openApi.data && !openApi.loading && !openApi.error) {
       loadOpenApi(openApiDays);
-    } else if (activePage === "batches" && !batches.data && !batches.loading && !batches.error) {
-      loadBatches(false);
+    } else if (activePage === "batches") {
+      // 수집 현황 탭은 표별 적재와 실거래 수집 달력을 함께 쓴다(2026-12-23 두 탭을 합침).
+      if (!batches.data && !batches.loading && !batches.error) loadBatches(false);
+      if (!calendar.data && !calendar.loading && !calendar.error) loadCalendar(false);
     } else if (activePage === "db" && !db.data && !db.loading && !db.error) {
       loadDb(false);
-    } else if (activePage === "sites" && !sites.data && !sites.loading && !sites.error) {
-      loadSites(false);
-    } else if (activePage === "calendar" && !calendar.data && !calendar.loading && !calendar.error) {
-      loadCalendar(false);
     } else if (activePage === "facilities" && !facilities.data && !facilities.loading && !facilities.error) {
       loadFacilities(false);
     } else if (activePage === "visits" && !visits.data && !visits.loading && !visits.error) {
@@ -347,6 +359,7 @@ function App() {
     overview.loading,
     services.data,
     services.loading,
+    services.error,
     members.data,
     members.loading,
     openApi.data,
@@ -354,14 +367,20 @@ function App() {
     openApiDays,
     batches.data,
     batches.loading,
+    batches.error,
     db.data,
     db.loading,
     sites.data,
     sites.loading,
+    sites.error,
+    deploys.data,
+    deploys.loading,
+    deploys.error,
     facilities.data,
     facilities.loading,
     calendar.data,
     calendar.loading,
+    calendar.error,
     visits.data,
     visits.loading,
     visitDays,
@@ -379,6 +398,7 @@ function App() {
     loadBatches,
     loadDb,
     loadSites,
+    loadDeploys,
     loadFacilities,
     loadCalendar,
   ]);
@@ -449,10 +469,14 @@ function App() {
               />
             ) : activePage === "services" ? (
               <ServicesPanel
-                data={services.data}
-                loading={services.loading}
-                error={services.error}
-                onRefresh={loadServices}
+                services={services}
+                deploys={deploys}
+                sites={sites}
+                onRefresh={(refresh) => {
+                  loadServices(refresh);
+                  loadDeploys(refresh);
+                  loadSites(refresh);
+                }}
               />
             ) : activePage === "members" ? (
               <MembersPanel
@@ -489,12 +513,8 @@ function App() {
                 onRefresh={loadNotices}
                 isTour={authState.viewMode === "tour"}
               />
-            ) : activePage === "calendar" ? (
-              <EstateCalendarPanel data={calendar.data} loading={calendar.loading} error={calendar.error} onRefresh={loadCalendar} />
             ) : activePage === "facilities" ? (
               <FacilityRepairPanel data={facilities.data} loading={facilities.loading} error={facilities.error} onRefresh={loadFacilities} />
-            ) : activePage === "sites" ? (
-              <SitesPanel data={sites.data} loading={sites.loading} error={sites.error} onRefresh={loadSites} />
             ) : activePage === "db" ? (
               <DbPanel data={db.data} loading={db.loading} error={db.error} onRefresh={loadDb} />
             ) : activePage === "data" ? (
@@ -505,6 +525,7 @@ function App() {
                 error={dataTables.error || dataRows.error}
                 onSelectTable={() => {}}
                 onSearch={loadDataRows}
+                preset={dataPreset}
               />
             ) : (
               <BatchesPanel
@@ -512,6 +533,17 @@ function App() {
                 loading={batches.loading}
                 error={batches.error}
                 onRefresh={loadBatches}
+                calendar={calendar}
+                onRefreshCalendar={loadCalendar}
+                canOpenRows={(key) =>
+                  Boolean(dataTables.data && (dataTables.data.items || []).some((t) => t.table_name === `estate.${key}`))
+                }
+                onOpenRows={(key, ym) => {
+                  // ym = "2025-03" → 데이터 관리 탭을 그 표 · 그 달 · 전국으로 연다.
+                  const [year, month] = ym.split("-");
+                  setDataPreset({ table: `estate.${key}`, year: Number(year), month: Number(month), nonce: Date.now() });
+                  setActivePage("data");
+                }}
               />
             )}
           </>
