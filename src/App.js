@@ -6,7 +6,6 @@ import {
   fetchDb,
   fetchSites,
   fetchFacilityRepairs,
-  fetchEstateCalendar,
   fetchMe,
   fetchMembers,
   fetchNotices,
@@ -27,7 +26,6 @@ import DataPanel from "./components/DataPanel";
 import DbPanel from "./components/DbPanel";
 import SitesPanel from "./components/SitesPanel";
 import FacilityRepairPanel from "./components/FacilityRepairPanel";
-import EstateCalendarPanel from "./components/EstateCalendarPanel";
 import VisitsPanel from "./components/VisitsPanel";
 import NoticesPanel from "./components/NoticesPanel";
 import AboutPage from "./components/AboutPage";
@@ -43,7 +41,6 @@ const PAGES = [
   { id: "openapi", label: "API 관리", kind: "feature" },
   { id: "visits", label: "접속 현황", kind: "feature" },
   { id: "batches", label: "배치 상태", kind: "feature" },
-  { id: "calendar", label: "수집 달력", kind: "feature" },
   { id: "facilities", label: "시설물 보수", kind: "feature" },
   { id: "data", label: "데이터 관리", kind: "feature" },
   { id: "notices", label: "공지", kind: "feature" },
@@ -83,7 +80,6 @@ function App() {
   const [db, setDb] = useState({ data: null, loading: false, error: "" });
   const [sites, setSites] = useState({ data: null, loading: false, error: "" });
   const [facilities, setFacilities] = useState({ data: null, loading: false, error: "" });
-  const [calendar, setCalendar] = useState({ data: null, loading: false, error: "" });
   const [visitDays, setVisitDays] = useState(14);
   const [visits, setVisits] = useState({ data: null, loading: false, error: "" });
   const [notices, setNotices] = useState({ data: null, loading: false, error: "" });
@@ -202,17 +198,6 @@ function App() {
     }
   }, []);
 
-  // 세는 중일 때 화면이 20초마다 조용히 다시 묻는다(silent: 조회 중 표시 없이).
-  const loadCalendar = useCallback(async (refresh, silent) => {
-    if (!silent) setCalendar((prev) => ({ ...prev, loading: true, error: "" }));
-    try {
-      const data = await fetchEstateCalendar(refresh);
-      setCalendar({ data, loading: false, error: "" });
-    } catch (err) {
-      setCalendar((prev) => ({ ...prev, loading: false, error: silent ? prev.error : err.message || "수집 달력을 받지 못했습니다." }));
-    }
-  }, []);
-
   const loadFacilities = useCallback(async (refresh) => {
     setFacilities((prev) => ({ ...prev, loading: true, error: "" }));
     try {
@@ -304,7 +289,6 @@ function App() {
     if (!db.data && !db.loading) loadDb(false);
     if (!sites.data && !sites.loading) loadSites(false);
     if (!facilities.data && !facilities.loading) loadFacilities(false);
-    if (!calendar.data && !calendar.loading) loadCalendar(false);
     if (!dataTables.data && !dataTables.loading) loadDataTables();
     // 대시보드 결과가 처음 생길 때 한 번만 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,8 +313,6 @@ function App() {
       loadDb(false);
     } else if (activePage === "sites" && !sites.data && !sites.loading && !sites.error) {
       loadSites(false);
-    } else if (activePage === "calendar" && !calendar.data && !calendar.loading && !calendar.error) {
-      loadCalendar(false);
     } else if (activePage === "facilities" && !facilities.data && !facilities.loading && !facilities.error) {
       loadFacilities(false);
     } else if (activePage === "visits" && !visits.data && !visits.loading && !visits.error) {
@@ -360,8 +342,6 @@ function App() {
     sites.loading,
     facilities.data,
     facilities.loading,
-    calendar.data,
-    calendar.loading,
     visits.data,
     visits.loading,
     visitDays,
@@ -380,7 +360,6 @@ function App() {
     loadDb,
     loadSites,
     loadFacilities,
-    loadCalendar,
   ]);
 
   const handleChangeOpenApiDays = (nextDays) => {
@@ -489,8 +468,6 @@ function App() {
                 onRefresh={loadNotices}
                 isTour={authState.viewMode === "tour"}
               />
-            ) : activePage === "calendar" ? (
-              <EstateCalendarPanel data={calendar.data} loading={calendar.loading} error={calendar.error} onRefresh={loadCalendar} />
             ) : activePage === "facilities" ? (
               <FacilityRepairPanel data={facilities.data} loading={facilities.loading} error={facilities.error} onRefresh={loadFacilities} />
             ) : activePage === "sites" ? (
