@@ -311,31 +311,33 @@ function App() {
   }, [authState.phase, overview.data, overview.error]);
 
   // 권한 확인 후 현재 활성 탭 데이터를 필요 시 불러온다.
+  // 실패한 탭은 저절로 다시 부르지 않는다(2026-12-23) — error 조건이 없으면 실패 → loading false → 이 효과가 다시 돌아
+  // 끝없이 다시 묻고 화면은 "읽는 중" 에 머문다(화면을 서버보다 먼저 배포했을 때 실제 발생). 다시 묻기는 각 탭의 버튼으로 한다.
   useEffect(() => {
     if (authState.phase !== "granted") return;
-    if (activePage === "overview" && !overview.data && !overview.loading) {
+    if (activePage === "overview" && !overview.data && !overview.loading && !overview.error) {
       loadOverview(false);
-    } else if (activePage === "services" && !services.data && !services.loading) {
+    } else if (activePage === "services" && !services.data && !services.loading && !services.error) {
       loadServices(false);
-    } else if (activePage === "members" && !members.data && !members.loading) {
+    } else if (activePage === "members" && !members.data && !members.loading && !members.error) {
       loadMembers();
-    } else if (activePage === "openapi" && !openApi.data && !openApi.loading) {
+    } else if (activePage === "openapi" && !openApi.data && !openApi.loading && !openApi.error) {
       loadOpenApi(openApiDays);
-    } else if (activePage === "batches" && !batches.data && !batches.loading) {
+    } else if (activePage === "batches" && !batches.data && !batches.loading && !batches.error) {
       loadBatches(false);
-    } else if (activePage === "db" && !db.data && !db.loading) {
+    } else if (activePage === "db" && !db.data && !db.loading && !db.error) {
       loadDb(false);
-    } else if (activePage === "sites" && !sites.data && !sites.loading) {
+    } else if (activePage === "sites" && !sites.data && !sites.loading && !sites.error) {
       loadSites(false);
-    } else if (activePage === "calendar" && !calendar.data && !calendar.loading) {
+    } else if (activePage === "calendar" && !calendar.data && !calendar.loading && !calendar.error) {
       loadCalendar(false);
-    } else if (activePage === "facilities" && !facilities.data && !facilities.loading) {
+    } else if (activePage === "facilities" && !facilities.data && !facilities.loading && !facilities.error) {
       loadFacilities(false);
-    } else if (activePage === "visits" && !visits.data && !visits.loading) {
+    } else if (activePage === "visits" && !visits.data && !visits.loading && !visits.error) {
       loadVisits(visitDays);
-    } else if (activePage === "data" && !dataTables.data && !dataTables.loading) {
+    } else if (activePage === "data" && !dataTables.data && !dataTables.loading && !dataTables.error) {
       loadDataTables();
-    } else if (activePage === "notices" && !notices.data && !notices.loading) {
+    } else if (activePage === "notices" && !notices.data && !notices.loading && !notices.error) {
       loadNotices();
     }
   }, [
