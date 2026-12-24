@@ -25,7 +25,7 @@ function MembersPanel({ data, loading, error, onRefresh }) {
     <div style={wrapStyle}>
       <PageHeader
         title="회원 현황"
-        description="임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록, 임장 계획, 카카오 알림 연결 현황입니다."
+        description="임장 노트(member 스키마)에 기록을 남긴 활동 회원의 관심 단지, 임장 기록(사진 · 영상 · 본 매물 포함), 임장 계획, 카카오 알림 연결 현황입니다."
         meta={data && data.checked_at ? `조회 시각 ${data.checked_at}` : null}
         actions={
           <>
@@ -51,6 +51,8 @@ function MembersPanel({ data, loading, error, onRefresh }) {
             <KpiCard title="관심 단지" value={formatNumber(summary.favorite_count)} accent={colors.accent} />
             <KpiCard title="임장 기록" value={formatNumber(summary.review_count)} accent={colors.ok} />
             <KpiCard title="임장 계획" value={formatNumber(summary.plan_count)} accent={colors.warn} />
+            <KpiCard title="임장 사진 · 영상" value={formatNumber(summary.review_file_count)} accent={colors.accent} />
+            <KpiCard title="본 매물" value={formatNumber(summary.review_listing_count)} accent={colors.brandLight} />
             <KpiCard title="단지 메모" value={formatNumber(summary.note_count)} accent={colors.teal} />
             <KpiCard title="카카오 알림" value={formatNumber(summary.kakao_linked_count)} accent={colors.ok} />
           </div>
@@ -71,6 +73,8 @@ function MembersPanel({ data, loading, error, onRefresh }) {
                       <th style={thRightStyle}>관심</th>
                       <th style={thRightStyle}>임장 기록</th>
                       <th style={thRightStyle}>임장 계획</th>
+                      <th style={thRightStyle}>사진 · 영상</th>
+                      <th style={thRightStyle}>본 매물</th>
                       <th style={thRightStyle}>메모</th>
                       <th style={thRightStyle}>최근 본</th>
                       <th style={thStyle}>카카오 알림</th>
@@ -84,6 +88,8 @@ function MembersPanel({ data, loading, error, onRefresh }) {
                         <td style={tdRightStyle}>{formatNumber(u.favorite_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.review_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.plan_count)}</td>
+                        <td style={tdRightStyle}>{formatNumber(u.review_file_count)}</td>
+                        <td style={tdRightStyle}>{formatNumber(u.review_listing_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.note_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.recent_count)}</td>
                         <td style={tdStyle}>

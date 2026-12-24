@@ -5,7 +5,16 @@ import useIsPhone from "../useIsPhone";
 import { PageHeader } from "./ui";
 import EstateCalendarPanel from "./EstateCalendarPanel";
 
-const DOMAIN_FILTERS = ["전체", "부동산", "지도 · 주변시설", "현장 시설물"];
+// 앞에 둘 묶음 순서. 서버가 새 묶음(예: 2026-12-24 의 "AI 분석")을 보내면 뒤에 저절로 붙는다 — 목록을 여기 박아 두면
+// 새 묶음의 줄은 "전체" 에서만 보였다.
+const DOMAIN_ORDER = ["부동산", "지도 · 주변시설", "현장 시설물", "AI 분석"];
+
+function domainFilters(items) {
+  const seen = new Set(items.map((item) => item.domain).filter(Boolean));
+  const known = DOMAIN_ORDER.filter((d) => seen.has(d));
+  const extra = [...seen].filter((d) => !DOMAIN_ORDER.includes(d));
+  return ["전체", ...known, ...extra];
+}
 
 /**
  * 수집 현황 — 수집 표별 행 수(대용량은 추정치), 최근 적재 시각, 정상/빈 표/권한없음 상태.
@@ -20,6 +29,8 @@ function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCale
   const ready = data && data.ready;
   const summary = (data && data.summary) || {};
   const items = (data && data.items) || [];
+
+  const filters = useMemo(() => domainFilters(items), [items]);
 
   const filtered = useMemo(() => {
     if (domain === "전체") return items;
@@ -37,7 +48,7 @@ function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCale
     <div style={wrapStyle}>
       <PageHeader
         title="수집 현황"
-        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태(60초 캐시)와, 아래에 실거래 표의 달마다 들어온 건수(수집 달력)를 봅니다."
+        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태, 비슷한 단지 AI 색인(fast-api-ai) 상태(60초 캐시)와, 아래에 실거래 표의 달마다 들어온 건수(수집 달력)를 봅니다."
         meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
         actions={
           <>
@@ -66,7 +77,7 @@ function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCale
           </div>
 
           <div style={filterRowStyle}>
-            {DOMAIN_FILTERS.map((d) => (
+            {filters.map((d) => (
               <button key={d} type="button" style={domain === d ? chipOn : chip} onClick={() => setDomain(d)}>
                 {d}
               </button>
@@ -76,7 +87,7 @@ function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCale
           <div style={panelCardStyle}>
             <div style={panelHeadStyle}>
               <span style={sectionTitle}>수집 표별 상태 ({formatNumber(filtered.length)}개)</span>
-              <span style={hint}>대용량 실거래 표(2,100만 건)는 통계 추정치(reltuples)로 빠르게 표시합니다</span>
+              <span style={hint}>대용량 표(실거래 · 연립다세대 단지)는 통계 추정치(reltuples)로 빠르게 표시합니다</span>
             </div>
             <div style={tableWrapStyle}>
               <table style={tableStyle}>
