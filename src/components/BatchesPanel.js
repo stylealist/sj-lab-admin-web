@@ -48,7 +48,7 @@ function BatchesPanel({ data, loading, error, onRefresh, calendar, onRefreshCale
     <div style={wrapStyle}>
       <PageHeader
         title="수집 현황"
-        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태, 비슷한 단지 AI 색인(fast-api-ai) 상태(60초 캐시)와, 아래에 실거래 표의 달마다 들어온 건수(수집 달력)를 봅니다."
+        description="공공데이터 수집 배치(sj-lab-scheduler)와 현장 동기화(sj-qfieldsync)가 쌓아 둔 표별 적재 상태, 비슷한 단지 AI 색인 · 비교 요약 언어 모델(fast-api-ai) 상태(60초 캐시)와, 아래에 실거래 표의 달마다 들어온 건수(수집 달력)를 봅니다."
         meta={data && data.checked_at ? `기준 시각 ${data.checked_at}` : null}
         actions={
           <>
