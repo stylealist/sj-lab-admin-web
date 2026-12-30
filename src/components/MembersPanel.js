@@ -55,6 +55,9 @@ function MembersPanel({ data, loading, error, onRefresh }) {
             <KpiCard title="본 매물" value={formatNumber(summary.review_listing_count)} accent={colors.brandLight} />
             <KpiCard title="단지 메모" value={formatNumber(summary.note_count)} accent={colors.teal} />
             <KpiCard title="카카오 알림" value={formatNumber(summary.kakao_linked_count)} accent={colors.ok} />
+            {/* 임장 보고서 링크 공유(2026-12-30): 열려 있는 링크 수 · 그 링크를 연 횟수. 링크 값은 서버가 읽지 않는다 */}
+            <KpiCard title="공유 링크" value={formatNumber(summary.report_share_count)} accent={colors.brandLight} />
+            <KpiCard title="공유 열람" value={formatNumber(summary.report_share_view_count)} accent={colors.teal} />
           </div>
 
           <div style={panelCardStyle}>
@@ -75,6 +78,7 @@ function MembersPanel({ data, loading, error, onRefresh }) {
                       <th style={thRightStyle}>임장 계획</th>
                       <th style={thRightStyle}>사진 · 영상</th>
                       <th style={thRightStyle}>본 매물</th>
+                      <th style={thRightStyle}>공유</th>
                       <th style={thRightStyle}>메모</th>
                       <th style={thRightStyle}>최근 본</th>
                       <th style={thStyle}>카카오 알림</th>
@@ -90,6 +94,7 @@ function MembersPanel({ data, loading, error, onRefresh }) {
                         <td style={tdRightStyle}>{formatNumber(u.plan_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.review_file_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.review_listing_count)}</td>
+                        <td style={tdRightStyle}>{formatNumber(u.report_share_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.note_count)}</td>
                         <td style={tdRightStyle}>{formatNumber(u.recent_count)}</td>
                         <td style={tdStyle}>
